@@ -1,19 +1,27 @@
 import type {
   AuditLogDto,
   AuditLogEntry,
+  IamMemberDto,
+  IamRoleDto,
   KnowledgeArticle,
   KnowledgeArticleDto,
+  ManagedDeviceDto,
   NotificationDto,
   OperationsReportSummaryDto,
+  PlatformSettingDto,
   WorkflowDto,
 } from '@scribble-it/types';
 import { defaultHttpClient, ScribbleHttpClient } from './httpClient';
 
 export type {
   AuditLogDto,
+  IamMemberDto,
+  IamRoleDto,
   KnowledgeArticleDto,
+  ManagedDeviceDto,
   NotificationDto,
   OperationsReportSummaryDto,
+  PlatformSettingDto,
   WorkflowDto,
 };
 
@@ -92,7 +100,33 @@ export function createOperationsApi(http: ScribbleHttpClient) {
     },
 
     async listAuditLogs(limit = 100): Promise<AuditLogDto[]> {
-      return http.request<AuditLogDto[]>('/audit-logs', { query: { limit } });
+      const payload = await http.request<AuditLogDto[] | { items?: AuditLogDto[] }>('/audit-logs', {
+        query: { limit },
+      });
+      if (Array.isArray(payload)) return payload;
+      return Array.isArray(payload?.items) ? payload.items : [];
+    },
+
+    async listIamRoles(): Promise<IamRoleDto[]> {
+      return http.request<IamRoleDto[]>('/iam/roles');
+    },
+
+    async listIamMembers(): Promise<IamMemberDto[]> {
+      return http.request<IamMemberDto[]>('/iam/members');
+    },
+
+    async listIamDevices(): Promise<ManagedDeviceDto[]> {
+      return http.request<ManagedDeviceDto[]>('/iam/devices');
+    },
+
+    async revokeIamDevice(deviceId: string): Promise<void> {
+      return http.request<void>(`/iam/devices/${encodeURIComponent(deviceId)}/revoke`, {
+        method: 'POST',
+      });
+    },
+
+    async listGovernanceSettings(): Promise<PlatformSettingDto[]> {
+      return http.request<PlatformSettingDto[]>('/governance/settings');
     },
   };
 }

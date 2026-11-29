@@ -82,6 +82,10 @@ import { TicketWorkflowPage } from './pages/workflows/TicketWorkflowPage';
 
 // Public Pre-Login Website & Multi-Portal Authentication Pages
 import { LandingWebsitePage } from './pages/public/LandingWebsitePage';
+import { FeaturesPage } from './pages/public/FeaturesPage';
+import { DownloadsPage } from './pages/public/DownloadsPage';
+import { DocsPage } from './pages/public/DocsPage';
+import { OpenSourcePage } from './pages/public/OpenSourcePage';
 import { PortalGatewayPage } from './pages/auth/PortalGatewayPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { EmployeeLoginPage } from './pages/auth/EmployeeLoginPage';
@@ -386,6 +390,12 @@ function MainApp() {
       <Routes>
         <Route path="/" element={<LandingWebsitePage />} />
         <Route path="/home" element={<LandingWebsitePage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/features/:moduleId" element={<FeaturesPage />} />
+        <Route path="/downloads" element={<DownloadsPage />} />
+        <Route path="/docs" element={<DocsPage />} />
+        <Route path="/docs/:topicId" element={<DocsPage />} />
+        <Route path="/open-source" element={<OpenSourcePage />} />
         <Route path="/tenants" element={<Navigate to="/login/admin" replace />} />
         <Route path="/system/modules" element={<Navigate to="/login/admin" replace />} />
         <Route path="/database" element={<Navigate to="/login/admin" replace />} />

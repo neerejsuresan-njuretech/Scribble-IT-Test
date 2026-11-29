@@ -329,6 +329,60 @@ export interface ServiceRequestDto {
   approvals: ApprovalItemDto[];
 }
 
+export interface CatalogItemDto {
+  id: string;
+  organization_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: string;
+  price: string | number;
+  estimated_hours: number;
+  requires_approval: boolean;
+  default_approval_stages: Array<Record<string, unknown>>;
+  tags: string[];
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface IamRoleDto {
+  id: string;
+  organization_id: string | null;
+  slug: string;
+  name: string;
+  description: string;
+  is_system: boolean;
+  sso_only: boolean;
+  mfa_required: boolean;
+  permissions: string[];
+}
+
+export interface IamMemberDto {
+  membership_id: string;
+  organization_id: string;
+  user_id: string;
+  email: string;
+  full_name: string;
+  user_status: string;
+  membership_status: string;
+  portal_type: string;
+  clearance_tier: string;
+  sso_only: boolean;
+  mfa_required: boolean;
+  roles: string[];
+  effective_permissions: string[];
+  created_at: string;
+}
+
+export interface PlatformSettingDto {
+  id: string;
+  key: string;
+  value_json: Record<string, unknown>;
+  description: string | null;
+  is_public: boolean;
+  updated_at: string;
+}
+
 export interface ProblemDto {
   id: string;
   organization_id: string;

@@ -21,4 +21,13 @@ release/macos/SHA256SUMS-macos.txt
 release/macos/BUILD_INFO.txt
 release/macos/installation-verification.txt
 release/macos/logs/
-
+mobile/android/.expo/
+mobile/android/android/
+release/android/*.apk
+release/android/*.aab
+release/android/*.sha256
+release/android/SHA256SUMS-android.txt
+release/android/BUILD_INFO.txt
+release/android/logs/
+*.keystore
+*.jks

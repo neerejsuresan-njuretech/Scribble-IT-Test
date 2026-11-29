@@ -154,7 +154,7 @@ export function formatInstallerSize(bytes?: number | null): string {
 export function isDirectGitHubReleaseAssetUrl(
   url: string | undefined | null,
   repoUrl: string,
-  expectedExtension: '.exe' | '.msi' | '.dmg' | '.deb' | '.rpm' | '.appimage' | '.txt'
+  expectedExtension: '.exe' | '.msi' | '.dmg' | '.deb' | '.rpm' | '.appimage' | '.apk' | '.aab' | '.txt'
 ): boolean {
   if (!url) return false;
   const trimmed = url.trim();
@@ -705,6 +705,167 @@ export const LINUX_DESKTOP_CONFIG: LinuxDesktopReleaseConfig = {
   securityGuideUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/desktop/linux-security.md`,
   releaseNotesUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/releases/linux-v1.0.0-release-notes.md`,
 };
+
+export interface AndroidMobileReleaseConfig {
+  version: string;
+  applicationId: string;
+  availabilityStatus: 'Available' | 'In Development';
+  apkUrl: string;
+  apkName: string;
+  apkSizeBytes: number | null;
+  apkSizeLabel: string;
+  apkSha256: string;
+  aabUrl: string;
+  aabName: string;
+  aabSizeBytes: number | null;
+  aabSizeLabel: string;
+  sha256SumsUrl: string;
+  releasePageUrl: string;
+  minimumOs: string;
+  supportedAbis: string;
+  codeSigningStatus: string;
+  installGuideUrl: string;
+  buildGuideUrl: string;
+  securityGuideUrl: string;
+  releaseNotesUrl: string;
+}
+
+export function parseGitHubAndroidRelease(
+  releasesPayload: unknown,
+  repoUrl: string = GITHUB_REPOSITORY_URL
+): AndroidMobileReleaseConfig | null {
+  if (!Array.isArray(releasesPayload)) return null;
+
+  for (const rawRel of releasesPayload as GitHubReleaseLike[]) {
+    if (!rawRel || rawRel.draft === true || !Array.isArray(rawRel.assets)) continue;
+    const assets = rawRel.assets as GitHubReleaseAssetLike[];
+
+    const apkAsset = assets.find(
+      a =>
+        typeof a?.name === 'string' &&
+        typeof a?.browser_download_url === 'string' &&
+        typeof a?.size === 'number' &&
+        a.size > 0 &&
+        isDirectGitHubReleaseAssetUrl(a.browser_download_url, repoUrl, '.apk')
+    );
+    if (!apkAsset) continue;
+
+    const aabAsset = assets.find(
+      a =>
+        typeof a?.name === 'string' &&
+        typeof a?.browser_download_url === 'string' &&
+        typeof a?.size === 'number' &&
+        a.size > 0 &&
+        isDirectGitHubReleaseAssetUrl(a.browser_download_url, repoUrl, '.aab')
+    );
+
+    const apkSha = extractAssetSha256Digest(apkAsset);
+
+    const sumsAsset = assets.find(
+      a =>
+        typeof a?.name === 'string' &&
+        (a.name === 'SHA256SUMS-android.txt' || a.name === 'SHA256SUMS.txt') &&
+        typeof a?.browser_download_url === 'string' &&
+        isDirectGitHubReleaseAssetUrl(a.browser_download_url, repoUrl, '.txt')
+    );
+
+    const rawTag = typeof rawRel.tag_name === 'string' ? rawRel.tag_name.trim() : '';
+    const version = rawTag.replace(/^(android-)?v/i, '') || ANDROID_MOBILE_CONFIG.version;
+
+    const apkSize = apkAsset.size as number;
+    const aabSize = aabAsset && typeof aabAsset.size === 'number' ? aabAsset.size : null;
+
+    return {
+      ...ANDROID_MOBILE_CONFIG,
+      version,
+      availabilityStatus: apkSha ? 'Available' : 'In Development',
+      apkUrl: apkAsset.browser_download_url as string,
+      apkName: apkAsset.name as string,
+      apkSizeBytes: apkSize,
+      apkSizeLabel: formatInstallerSize(apkSize),
+      apkSha256: apkSha,
+      aabUrl: aabAsset ? (aabAsset.browser_download_url as string) : '',
+      aabName: aabAsset ? (aabAsset.name as string) : '',
+      aabSizeBytes: aabSize,
+      aabSizeLabel: formatInstallerSize(aabSize),
+      sha256SumsUrl: sumsAsset ? (sumsAsset.browser_download_url as string) : '',
+      releasePageUrl: typeof rawRel.html_url === 'string' ? rawRel.html_url : '',
+    };
+  }
+
+  return null;
+}
+
+const configuredAndroidVersion = readEnv('VITE_ANDROID_RELEASE_VERSION') || '1.0.0';
+const configuredAndroidApkUrl = readEnv('VITE_ANDROID_APK_URL');
+const configuredAndroidApkSha = readEnv('VITE_ANDROID_APK_SHA256');
+const parsedAndroidApkSize = Number.parseInt(readEnv('VITE_ANDROID_APK_SIZE_BYTES'), 10);
+const configuredAndroidApkSizeBytes =
+  Number.isFinite(parsedAndroidApkSize) && parsedAndroidApkSize > 0
+    ? parsedAndroidApkSize
+    : null;
+const configuredAndroidAabUrl = readEnv('VITE_ANDROID_AAB_URL');
+const parsedAndroidAabSize = Number.parseInt(readEnv('VITE_ANDROID_AAB_SIZE_BYTES'), 10);
+const configuredAndroidAabSizeBytes =
+  Number.isFinite(parsedAndroidAabSize) && parsedAndroidAabSize > 0
+    ? parsedAndroidAabSize
+    : null;
+const configuredAndroidSumsUrl = readEnv('VITE_ANDROID_SHA256SUMS_URL');
+const configuredAndroidReleaseUrl = readEnv('VITE_ANDROID_RELEASE_URL');
+
+const hasVerifiedAndroidApk =
+  isDirectGitHubReleaseAssetUrl(configuredAndroidApkUrl, GITHUB_REPOSITORY_URL, '.apk') &&
+  /^[a-f0-9]{64}$/i.test(configuredAndroidApkSha);
+
+export const ANDROID_MOBILE_CONFIG: AndroidMobileReleaseConfig = {
+  version: configuredAndroidVersion,
+  applicationId: 'in.njuretech.scribbleit',
+  availabilityStatus: hasVerifiedAndroidApk ? 'Available' : 'In Development',
+  apkUrl: hasVerifiedAndroidApk ? configuredAndroidApkUrl : '',
+  apkName: hasVerifiedAndroidApk
+    ? configuredAndroidApkUrl.split('/').pop() || `SCRIBBLE-IT_${configuredAndroidVersion}_android.apk`
+    : '',
+  apkSizeBytes: hasVerifiedAndroidApk ? configuredAndroidApkSizeBytes : null,
+  apkSizeLabel: hasVerifiedAndroidApk ? formatInstallerSize(configuredAndroidApkSizeBytes) : '',
+  apkSha256: hasVerifiedAndroidApk ? configuredAndroidApkSha.toLowerCase() : '',
+  aabUrl:
+    hasVerifiedAndroidApk &&
+    isDirectGitHubReleaseAssetUrl(configuredAndroidAabUrl, GITHUB_REPOSITORY_URL, '.aab')
+      ? configuredAndroidAabUrl
+      : '',
+  aabName:
+    hasVerifiedAndroidApk &&
+    isDirectGitHubReleaseAssetUrl(configuredAndroidAabUrl, GITHUB_REPOSITORY_URL, '.aab')
+      ? configuredAndroidAabUrl.split('/').pop() || `SCRIBBLE-IT_${configuredAndroidVersion}_android.aab`
+      : '',
+  aabSizeBytes:
+    hasVerifiedAndroidApk &&
+    isDirectGitHubReleaseAssetUrl(configuredAndroidAabUrl, GITHUB_REPOSITORY_URL, '.aab')
+      ? configuredAndroidAabSizeBytes
+      : null,
+  aabSizeLabel:
+    hasVerifiedAndroidApk &&
+    isDirectGitHubReleaseAssetUrl(configuredAndroidAabUrl, GITHUB_REPOSITORY_URL, '.aab')
+      ? formatInstallerSize(configuredAndroidAabSizeBytes)
+      : '',
+  sha256SumsUrl:
+    hasVerifiedAndroidApk && isConfiguredUrl(configuredAndroidSumsUrl)
+      ? configuredAndroidSumsUrl
+      : '',
+  releasePageUrl:
+    hasVerifiedAndroidApk && isConfiguredUrl(configuredAndroidReleaseUrl)
+      ? configuredAndroidReleaseUrl
+      : '',
+  minimumOs: 'Android 8.0 (API 26) or newer',
+  supportedAbis: 'arm64-v8a · armeabi-v7a · x86_64',
+  codeSigningStatus:
+    'GitHub Release APK with SHA-256 verification (Google Play Store distribution planned)',
+  installGuideUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/mobile/android-installation-guide.md`,
+  buildGuideUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/mobile/android-build-and-release-guide.md`,
+  securityGuideUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/mobile/android-security.md`,
+  releaseNotesUrl: `${GITHUB_REPOSITORY_URL}/blob/main/docs/releases/android-v1.0.0-release-notes.md`,
+};
+
 
 
 

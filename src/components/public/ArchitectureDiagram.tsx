@@ -39,7 +39,7 @@ export const ArchitectureDiagram: React.FC = () => {
       {/* Tier 1: Clients */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div className="lg:col-span-3 border border-neutral-800 bg-neutral-900/50 rounded-md p-4 flex flex-col justify-between gap-3">
-          <div className="flex items-center gap-2 text-sky-400">
+          <div className="flex items-center gap-2 text-[#22D3EE]">
             <Monitor className="w-4 h-4 shrink-0" />
             <span className="text-xs font-semibold text-neutral-100">Client Applications</span>
           </div>
@@ -51,13 +51,19 @@ export const ArchitectureDiagram: React.FC = () => {
               </div>
             </div>
             <div className="p-2.5 border border-[#0A84FF]/40 bg-[#0B1F3B]/35 rounded">
-              <div className="font-semibold text-[#F5F8FF]">Windows Desktop (Tauri 2)</div>
+              <div className="font-semibold text-[#F5F8FF]">Desktop (Windows · macOS · Linux)</div>
               <div className="text-[11px] text-[#22D3EE] mt-0.5">
-                Credential Manager · Native Alerts · In Development
+                Tauri 2 · OS Keychain / Credential Manager · Native Alerts
+              </div>
+            </div>
+            <div className="p-2.5 border border-[#22D3EE]/35 bg-[#0B1F3B]/20 rounded">
+              <div className="font-semibold text-neutral-100">Android Mobile App</div>
+              <div className="text-[11px] text-[#22D3EE] mt-0.5">
+                React Native · Expo · SecureStore · in.njuretech.scribbleit
               </div>
             </div>
             <div className="p-2.5 border border-neutral-800/80 bg-neutral-950/60 rounded">
-              <div className="font-semibold text-neutral-300">macOS · Linux · Android · iOS</div>
+              <div className="font-semibold text-neutral-300">iOS Mobile Client</div>
               <div className="text-[11px] text-neutral-500 mt-0.5">
                 Shared @scribble-it/* Packages · Coming Soon
               </div>
@@ -68,7 +74,7 @@ export const ArchitectureDiagram: React.FC = () => {
         {/* Tier 2: FastAPI Core */}
         <div className="lg:col-span-5 border border-neutral-700 bg-neutral-900/70 rounded-md p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-rose-400">
+            <div className="flex items-center gap-2 text-[#0A84FF]">
               <Server className="w-4 h-4 shrink-0" />
               <span className="text-xs font-semibold text-neutral-100">
                 FastAPI Core Backend (/api/v1)

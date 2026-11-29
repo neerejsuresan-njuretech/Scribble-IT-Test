@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scribbleit.njuregroup.in/sitemap.xml

@@ -1,6 +1,7 @@
 import type {
   ApprovalItemDto,
   CabSeatDto,
+  CatalogItemDto,
   ChangeRequest,
   ChangeRequestDto,
   ChangeStatus,
@@ -26,6 +27,7 @@ import { defaultHttpClient, ScribbleHttpClient } from './httpClient';
 export type {
   ApprovalItemDto,
   CabSeatDto,
+  CatalogItemDto,
   ChangeRequestDto,
   GlobalSearchHitDto,
   GlobalSearchResponseDto,
@@ -256,6 +258,10 @@ export function createItsmApi(http: ScribbleHttpClient) {
         method: 'POST',
         body: payload,
       });
+    },
+
+    async listRequestCatalog(): Promise<CatalogItemDto[]> {
+      return http.request<CatalogItemDto[]>('/requests/catalog');
     },
 
     async listRequests(params?: {

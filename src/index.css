@@ -1,11 +1,16 @@
 @import "tailwindcss";
+@import "../assets/brand/fonts/fonts.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-mono: 'Space Mono', 'JetBrains Mono', monospace;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', 'Menlo', 'Consolas', monospace;
+    --brand-navy: #0B1F3B;
+    --brand-blue: #0A84FF;
+    --brand-cyan: #22D3EE;
+    --brand-surface: #F5F8FF;
   }
 
   html, body {
@@ -163,7 +168,7 @@ html.light .text-neutral-500 {
 html.light .text-neutral-600 {
   color: #475569;
 }
-html.light .text-white:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-green-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]) {
+html.light .text-white:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-green-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-[#0"]) {
   color: #0f172a;
 }
 
@@ -178,7 +183,7 @@ html.light .hover\:bg-neutral-800:hover {
   background-color: #e2e8f0;
 }
 html.light .hover\:text-neutral-200:hover,
-html.light .hover\:text-white:hover:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]) {
+html.light .hover\:text-white:hover:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-[#0"]) {
   color: #0f172a;
 }
 html.light .hover\:border-neutral-600:hover,

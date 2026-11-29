@@ -10,6 +10,7 @@ on:
       - "Build & Verify Windows Desktop Application"
       - "Build & Verify macOS Desktop Application"
       - "Build & Verify Linux Desktop Application"
+      - "Build & Verify Android Application"
     types:
       - completed
   workflow_dispatch:
@@ -205,6 +206,40 @@ jobs:
                   print(f"Resolved Linux release v{version}: deb={bool(deb and deb_sha)}, rpm={bool(rpm and rpm_sha)}, appimage={bool(appimg and appimg_sha)}")
           else:
               print("No published non-draft Linux GitHub Release found; keeping Linux In Development.")
+
+          # --- 4. Resolve Android Mobile Release (.apk + .aab) ---
+          android_selected = None
+          for rel in releases:
+              if rel.get("draft"):
+                  continue
+              assets = rel.get("assets") or []
+              apk = next((a for a in assets if str(a.get("name", "")).lower().endswith(".apk") and int(a.get("size", 0)) > 0), None)
+              if apk:
+                  android_selected = (rel, apk, assets)
+                  break
+
+          if android_selected:
+              rel, apk, assets = android_selected
+              aab = next((a for a in assets if str(a.get("name", "")).lower().endswith(".aab") and int(a.get("size", 0)) > 0), None)
+              sums = next((a for a in assets if str(a.get("name", "")) in ("SHA256SUMS-android.txt", "SHA256SUMS.txt")), None)
+              apk_sha = resolve_asset_sha256(apk, assets, [sums])
+              if apk_sha:
+                  raw_tag = str(rel.get("tag_name") or "")
+                  version = re.sub(r"^(android-)?v", "", raw_tag, flags=re.I) or "1.0.0"
+                  with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as envf:
+                      envf.write(f"VITE_ANDROID_RELEASE_VERSION={version}\n")
+                      envf.write(f"VITE_ANDROID_APK_URL={apk['browser_download_url']}\n")
+                      envf.write(f"VITE_ANDROID_APK_SHA256={apk_sha}\n")
+                      envf.write(f"VITE_ANDROID_APK_SIZE_BYTES={apk['size']}\n")
+                      envf.write(f"VITE_ANDROID_RELEASE_URL={rel.get('html_url', '')}\n")
+                      if aab:
+                          envf.write(f"VITE_ANDROID_AAB_URL={aab['browser_download_url']}\n")
+                          envf.write(f"VITE_ANDROID_AAB_SIZE_BYTES={aab['size']}\n")
+                      if sums:
+                          envf.write(f"VITE_ANDROID_SHA256SUMS_URL={sums['browser_download_url']}\n")
+                  print(f"Resolved Android release v{version}: {apk['name']} ({apk['size']} bytes), sha256={apk_sha}")
+          else:
+              print("No published non-draft Android .apk GitHub Release found; keeping Android In Development.")
           PYEOF
 
       - name: Build static bundle for GitHub Pages

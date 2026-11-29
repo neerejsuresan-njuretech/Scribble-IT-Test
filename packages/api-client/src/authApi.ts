@@ -177,7 +177,11 @@ export function createAuthApi(http: ScribbleHttpClient) {
     },
 
     async listOrganizations(): Promise<BackendOrganizationDto[]> {
-      return http.request<BackendOrganizationDto[]>('/organizations');
+      const payload = await http.request<
+        BackendOrganizationDto[] | { items?: BackendOrganizationDto[] }
+      >('/organizations');
+      if (Array.isArray(payload)) return payload;
+      return Array.isArray(payload?.items) ? payload.items : [];
     },
 
     async switchOrganization(organizationId: string): Promise<OrganizationSwitchResponseDto> {
