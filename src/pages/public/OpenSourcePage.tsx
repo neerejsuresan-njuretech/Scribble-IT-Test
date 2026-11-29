@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   BookOpen,
   Bug,
   Code2,
@@ -23,6 +25,7 @@ import {
   PROJECT_IDENTITY,
   isConfiguredUrl,
 } from '../../config/openSourceConfig';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PublicSiteLayout } from '../../components/public/PublicSiteLayout';
 
@@ -81,18 +84,40 @@ export const OpenSourcePage: React.FC = () => {
     <PublicSiteLayout>
       <section className="border-b border-neutral-800">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-          <div className="space-y-2 max-w-3xl">
-            <div className="text-xs font-semibold text-[#22D3EE]">
-              {PROJECT_IDENTITY.organizationFull} · Open-Source Governance
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-3xl">
+              <div className="text-xs font-semibold text-[#22D3EE]">
+                {PROJECT_IDENTITY.organizationFull} · Open-Source Governance
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-display font-bold text-neutral-100">
+                Transparent Engineering Under AGPL-3.0
+              </h1>
+              <p className="text-sm sm:text-base text-neutral-400 leading-relaxed">
+                SCRIBBLE-IT is 100% open-source software led by {PROJECT_IDENTITY.founderName}. Every
+                security control, RBAC scope, PostgreSQL RLS migration, desktop keyring integration,
+                and Android native client lives in the public repository.
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-display font-bold text-neutral-100">
-              Transparent Engineering Under AGPL-3.0
-            </h1>
-            <p className="text-sm sm:text-base text-neutral-400 leading-relaxed">
-              SCRIBBLE-IT is 100% open-source software led by {PROJECT_IDENTITY.founderName}. Every
-              security control, RBAC scope, PostgreSQL RLS migration, desktop keyring integration,
-              and Android native client lives in the public repository.
-            </p>
+
+            <div className="flex items-center gap-3 p-4 border border-neutral-800 bg-neutral-950 rounded-lg shrink-0">
+              <img
+                src={BRAND_ASSETS.appIconSvg}
+                alt="SCRIBBLE-IT brand emblem"
+                className="w-11 h-11 rounded-lg shrink-0"
+              />
+              <img
+                src={BRAND_ASSETS.njureTechLogoPng}
+                alt="Njure Tech emblem"
+                className="w-11 h-11 rounded-lg bg-[#0B1F3B] p-1.5 object-contain shrink-0"
+              />
+              <Link
+                to="/story"
+                className="text-xs font-semibold text-[#22D3EE] hover:underline inline-flex items-center gap-1 ml-1"
+              >
+                <span>Our Story</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
           {/* License & App Store Exception */}

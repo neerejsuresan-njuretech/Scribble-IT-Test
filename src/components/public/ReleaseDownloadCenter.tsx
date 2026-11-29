@@ -6,10 +6,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Globe,
-  Laptop,
-  Monitor,
-  Server,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
@@ -21,6 +17,7 @@ import {
   type MacosDesktopReleaseConfig,
   type WindowsDesktopReleaseConfig,
 } from '../../config/openSourceConfig';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 
 export type PlatformTabId = 'all' | 'windows' | 'macos' | 'linux' | 'android' | 'web' | 'ios';
 
@@ -111,8 +108,13 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-800">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-neutral-400">
-                  <Monitor className="w-4 h-4 text-[#0A84FF]" />
+                <div className="flex items-center gap-2.5 text-xs text-neutral-400">
+                  <img
+                    src={BRAND_ASSETS.platformIcons.windows}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-5 h-5 rounded shrink-0"
+                  />
                   <span className="font-semibold text-[#22D3EE]">Windows Desktop</span>
                   <span aria-hidden="true">·</span>
                   <span>Tauri 2 + Windows Credential Manager</span>
@@ -280,8 +282,13 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-800">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-neutral-400">
-                  <Laptop className="w-4 h-4 text-[#0A84FF]" />
+                <div className="flex items-center gap-2.5 text-xs text-neutral-400">
+                  <img
+                    src={BRAND_ASSETS.platformIcons.macos}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-5 h-5 rounded shrink-0"
+                  />
                   <span className="font-semibold text-[#22D3EE]">macOS Desktop</span>
                   <span aria-hidden="true">·</span>
                   <span>Tauri 2 + Apple Keychain</span>
@@ -455,8 +462,13 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-800">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-neutral-400">
-                  <Server className="w-4 h-4 text-[#0A84FF]" />
+                <div className="flex items-center gap-2.5 text-xs text-neutral-400">
+                  <img
+                    src={BRAND_ASSETS.platformIcons.linux}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-5 h-5 rounded shrink-0"
+                  />
                   <span className="font-semibold text-[#22D3EE]">Linux Desktop</span>
                   <span aria-hidden="true">·</span>
                   <span>Tauri 2 + GNOME/KDE Secret Service</span>
@@ -608,8 +620,13 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-800">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-neutral-400">
-                  <Smartphone className="w-4 h-4 text-[#22D3EE]" />
+                <div className="flex items-center gap-2.5 text-xs text-neutral-400">
+                  <img
+                    src={BRAND_ASSETS.platformIcons.android}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-5 h-5 rounded shrink-0"
+                  />
                   <span className="font-semibold text-[#22D3EE]">Android Native Application</span>
                   <span aria-hidden="true">·</span>
                   <span>React Native + Expo + Encrypted SecureStore</span>
@@ -770,8 +787,13 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
         {showSection('web') && (
           <article className="border border-neutral-800 bg-neutral-950 rounded-lg p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="flex items-center gap-2 text-xs text-neutral-400">
-                <Globe className="w-4 h-4 text-emerald-400" />
+              <div className="flex items-center gap-2.5 text-xs text-neutral-400">
+                <img
+                  src={BRAND_ASSETS.platformIcons.web}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-5 h-5 rounded shrink-0"
+                />
                 <span className="font-semibold text-emerald-400">Web &amp; Self-Hosted Stack</span>
                 <span aria-hidden="true">·</span>
                 <span>React 19 + FastAPI + PostgreSQL 16 + Redis 7</span>

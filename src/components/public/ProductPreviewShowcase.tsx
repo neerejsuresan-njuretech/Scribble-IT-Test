@@ -243,10 +243,10 @@ export const ProductPreviewShowcase: React.FC<ProductPreviewShowcaseProps> = ({
               </div>
             )}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent p-4 sm:p-5">
-              <div className="text-xs text-neutral-50/80">
+              <div className="text-xs text-slate-200">
                 {activeSpec.label} · Implemented Module
               </div>
-              <div className="text-sm sm:text-base font-bold text-neutral-50 mt-0.5">
+              <div className="text-sm sm:text-base font-bold text-slate-50 mt-0.5">
                 {activeSpec.headline}
               </div>
             </div>

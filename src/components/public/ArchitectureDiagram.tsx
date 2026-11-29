@@ -50,13 +50,13 @@ export const ArchitectureDiagram: React.FC = () => {
                 React 19 · TypeScript · Vite · Available
               </div>
             </div>
-            <div className="p-2.5 border border-[#0A84FF]/40 bg-[#0B1F3B]/35 rounded">
-              <div className="font-semibold text-[#F5F8FF]">Desktop (Windows · macOS · Linux)</div>
+            <div className="p-2.5 border border-[#0A84FF]/40 bg-neutral-950 dark:bg-[#0B1F3B]/35 rounded">
+              <div className="font-semibold text-neutral-100">Desktop (Windows · macOS · Linux)</div>
               <div className="text-[11px] text-[#22D3EE] mt-0.5">
                 Tauri 2 · OS Keychain / Credential Manager · Native Alerts
               </div>
             </div>
-            <div className="p-2.5 border border-[#22D3EE]/35 bg-[#0B1F3B]/20 rounded">
+            <div className="p-2.5 border border-[#22D3EE]/35 bg-neutral-950 dark:bg-[#0B1F3B]/20 rounded">
               <div className="font-semibold text-neutral-100">Android Mobile App</div>
               <div className="text-[11px] text-[#22D3EE] mt-0.5">
                 React Native · Expo · SecureStore · in.njuretech.scribbleit

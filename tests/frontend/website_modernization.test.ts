@@ -12,6 +12,9 @@ import {
 import {
   DOCUMENTATION_TOPICS,
   MODULE_DEEP_DIVES,
+  ORIGIN_HOW_TIMELINE,
+  ORIGIN_WHY_PILLARS,
+  PORTAL_PAGE_DIRECTORY,
   ROLE_MATRIX,
   WEBSITE_FAQ,
   WEBSITE_ROADMAP,
@@ -33,6 +36,7 @@ test('Official identity constants strictly enforce Njure Tech (formally Njure Gr
     'src/components/public/PublicSiteLayout.tsx',
     'src/components/public/ReleaseDownloadCenter.tsx',
     'src/pages/public/LandingWebsitePage.tsx',
+    'src/pages/public/OriginStoryPage.tsx',
     'src/pages/public/FeaturesPage.tsx',
     'src/pages/public/DownloadsPage.tsx',
     'src/pages/public/DocsPage.tsx',
@@ -58,6 +62,7 @@ test('Public SEO files (robots.txt, sitemap.xml, index.html canonical/JSON-LD, b
   assert.match(robots, /User-agent:\s*\*/);
   assert.match(robots, /https:\/\/scribbleit\.njuregroup\.in\/sitemap\.xml/);
   assert.match(sitemap, /https:\/\/scribbleit\.njuregroup\.in\//);
+  assert.match(sitemap, /\/#\/story/);
   assert.match(sitemap, /\/#\/downloads/);
   assert.match(sitemap, /\/#\/features/);
   assert.match(sitemap, /\/#\/docs/);
@@ -76,6 +81,8 @@ test('Public SEO files (robots.txt, sitemap.xml, index.html canonical/JSON-LD, b
 
 test('Modular public route pages and App.tsx expose unauthenticated enterprise routes cleanly', () => {
   const appTsx = fs.readFileSync(path.join(REPO_ROOT, 'src', 'App.tsx'), 'utf8');
+  assert.match(appTsx, /path="\/story"/);
+  assert.match(appTsx, /path="\/about"/);
   assert.match(appTsx, /path="\/features"/);
   assert.match(appTsx, /path="\/features\/:moduleId"/);
   assert.match(appTsx, /path="\/downloads"/);
@@ -83,8 +90,13 @@ test('Modular public route pages and App.tsx expose unauthenticated enterprise r
   assert.match(appTsx, /path="\/docs\/:topicId"/);
   assert.match(appTsx, /path="\/open-source"/);
 
+  assert.ok(ORIGIN_WHY_PILLARS.length >= 4);
+  assert.ok(ORIGIN_HOW_TIMELINE.length >= 6);
+  assert.ok(PORTAL_PAGE_DIRECTORY.length >= 6);
   assert.ok(MODULE_DEEP_DIVES.length >= 12);
-  assert.ok(DOCUMENTATION_TOPICS.length >= 15);
+  assert.ok(DOCUMENTATION_TOPICS.length >= 17);
+  assert.ok(DOCUMENTATION_TOPICS.some(t => t.id === 'why-scribble-it'));
+  assert.ok(DOCUMENTATION_TOPICS.some(t => t.id === 'how-it-started'));
   assert.equal(ROLE_MATRIX.length, 4);
   assert.ok(WEBSITE_ROADMAP.length >= 8);
   assert.ok(WEBSITE_FAQ.length >= 5);

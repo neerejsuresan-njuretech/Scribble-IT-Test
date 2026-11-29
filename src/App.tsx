@@ -82,6 +82,7 @@ import { TicketWorkflowPage } from './pages/workflows/TicketWorkflowPage';
 
 // Public Pre-Login Website & Multi-Portal Authentication Pages
 import { LandingWebsitePage } from './pages/public/LandingWebsitePage';
+import { OriginStoryPage } from './pages/public/OriginStoryPage';
 import { FeaturesPage } from './pages/public/FeaturesPage';
 import { DownloadsPage } from './pages/public/DownloadsPage';
 import { DocsPage } from './pages/public/DocsPage';
@@ -390,6 +391,8 @@ function MainApp() {
       <Routes>
         <Route path="/" element={<LandingWebsitePage />} />
         <Route path="/home" element={<LandingWebsitePage />} />
+        <Route path="/story" element={<OriginStoryPage />} />
+        <Route path="/about" element={<OriginStoryPage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/features/:moduleId" element={<FeaturesPage />} />
         <Route path="/downloads" element={<DownloadsPage />} />

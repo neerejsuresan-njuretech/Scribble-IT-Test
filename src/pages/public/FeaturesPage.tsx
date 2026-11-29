@@ -73,7 +73,7 @@ export const FeaturesPage: React.FC = () => {
           </div>
 
           {focusedModule && (
-            <div className="border border-[#0A84FF]/40 bg-[#0B1F3B]/35 rounded-lg p-6 space-y-5">
+            <div className="border border-[#0A84FF]/40 bg-neutral-900/70 dark:bg-[#0B1F3B]/35 rounded-lg p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-neutral-800">
                 <div className="space-y-1">
                   <div className="text-xs text-[#22D3EE] font-semibold">

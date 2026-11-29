@@ -261,6 +261,12 @@ html.light .text-indigo-300,
 html.light .text-indigo-400 {
   color: #4338ca;
 }
+html.light .text-\[\#22D3EE\] {
+  color: #0369a1;
+}
+html.light .text-\[\#0A84FF\] {
+  color: #005fcc;
+}
 
 html.light input,
 html.light select,

@@ -366,6 +366,153 @@ export const MODULE_DEEP_DIVES: ModuleDeepDive[] = [
   },
 ];
 
+export interface OriginPillar {
+  number: string;
+  title: string;
+  problem: string;
+  resolution: string;
+}
+
+export const ORIGIN_WHY_PILLARS: OriginPillar[] = [
+  {
+    number: '01',
+    title: 'End Per-Seat ITSM Gatekeeping',
+    problem:
+      'Small IT teams, schools, and growing engineering orgs are priced out of structured incident, change, and CMDB workflows by enterprise per-agent licensing.',
+    resolution:
+      'SCRIBBLE-IT delivers complete ITIL delivery, Change Advisory Boards, CMDB dependency mapping, and SLA automation 100% free under AGPL-3.0-only.',
+  },
+  {
+    number: '02',
+    title: 'Database-Layer Tenant & Role Isolation',
+    problem:
+      'Many open-source helpdesks treat multi-tenancy and RBAC as thin frontend filters, leaving organizations exposed to IDOR and blurred admin boundaries.',
+    resolution:
+      'Every workspace runs inside separated portals (Super Admin, IAM, Operations, End-User) backed by PostgreSQL 16 Row-Level Security and Argon2id auth.',
+  },
+  {
+    number: '03',
+    title: 'Human Accountability Over Autonomous AI',
+    problem:
+      'Modern tools increasingly hand ticket approvals, security roles, or production change votes to opaque autonomous AI bots.',
+    resolution:
+      'SCRIBBLE-IT enforces an immutable advisory-only AI boundary: Gemini assists triage and checklists via backend quotas, while humans make every restricted decision.',
+  },
+  {
+    number: '04',
+    title: 'Real Native Clients From One Shared Core',
+    problem:
+      'Wrapped Electron browsers or mobile WebViews waste memory, bypass hardware keystores, and break field usability when network drops.',
+    resolution:
+      'Shared @scribble-it/* TypeScript contracts power native Tauri 2 desktop installers (Windows, macOS, Linux), React 19 Web, and Expo native Android.',
+  },
+];
+
+export interface OriginMilestone {
+  chapter: string;
+  phase: string;
+  title: string;
+  summary: string;
+  artifact: string;
+}
+
+export const ORIGIN_HOW_TIMELINE: OriginMilestone[] = [
+  {
+    chapter: 'Chapter 01',
+    phase: 'Origin',
+    title: 'Conceived Inside Njure Group by NEEREJ S SURESAN',
+    summary:
+      'Started as an internal operations blueprint to replace fragmented spreadsheets, shared inbox threads, and undocumented hardware trackers with one structured IT workbench.',
+    artifact: 'Problem Discovery & Core ITIL Spec',
+  },
+  {
+    chapter: 'Chapter 02',
+    phase: 'Unified Domain',
+    title: 'Designing 31 Interconnected ITSM & CMDB Modules',
+    summary:
+      'Modeled Incidents, Service Requests, Problems, Known Errors, Changes/CAB, Watchtower, Morning Checks, Assets, Inventory, Licenses, and Contracts cleanly together.',
+    artifact: 'packages/types · packages/rbac',
+  },
+  {
+    chapter: 'Chapter 03',
+    phase: 'Security Core',
+    title: 'FastAPI Control Plane & PostgreSQL 16 Row-Level Security',
+    summary:
+      'Built 50 SQLAlchemy 2.x async models, Alembic migrations, append-only audit logs with UPDATE/DELETE revoked, Argon2id credentials, and rotating JWT refresh tokens.',
+    artifact: 'backend/app · security_spec.md',
+  },
+  {
+    chapter: 'Chapter 04',
+    phase: 'Native Desktop',
+    title: 'Expanding to Windows, macOS & Linux via Tauri 2',
+    summary:
+      'Paired our React core with native Rust bindings integrating Windows Credential Manager, Apple Keychain, Freedesktop Secret Service, and scribbleit:// deep links.',
+    artifact: 'src-tauri · GitHub Releases CI',
+  },
+  {
+    chapter: 'Chapter 05',
+    phase: 'Native Mobile',
+    title: 'Shipping Genuine Native Android via Expo & SecureStore',
+    summary:
+      'Built mobile/android (in.njuretech.scribbleit) using native components, offline queueing, biometric locks, and hardware-encrypted token storage—zero WebViews.',
+    artifact: 'mobile/android · APK & AAB Pipeline',
+  },
+  {
+    chapter: 'Chapter 06',
+    phase: 'Njure Tech Evolution',
+    title: 'Released Openly Under Njure Tech (formally Njure Group)',
+    summary:
+      'Published openly under AGPL-3.0-only with Section 7 App Store Distribution Exception so organizations worldwide can audit, self-host, and contribute freely.',
+    artifact: 'scribbleit.njuregroup.in · AGPL-3.0',
+  },
+];
+
+export interface PortalPageRoute {
+  name: string;
+  path: string;
+  audience: string;
+  summary: string;
+}
+
+export const PORTAL_PAGE_DIRECTORY: PortalPageRoute[] = [
+  {
+    name: 'Platform Overview',
+    path: '/',
+    audience: 'Executives & Evaluators',
+    summary: 'Complete system proposition, live module sandbox, release status matrix, and quickstarts.',
+  },
+  {
+    name: 'Why & How We Started',
+    path: '/story',
+    audience: 'Community & Adopters',
+    summary: 'Origin thesis, 6-chapter engineering timeline, Njure Tech identity, and brand architecture.',
+  },
+  {
+    name: 'Capabilities & RBAC Matrix',
+    path: '/features',
+    audience: 'ITSM Architects',
+    summary: 'Deep-dive specifications across 13 core modules, RBAC scopes, and FastAPI endpoints.',
+  },
+  {
+    name: 'Download Center',
+    path: '/downloads',
+    audience: 'IT Operators & Sysadmins',
+    summary: 'SHA-256 verified Windows, macOS, Linux, and Android installers plus Docker deployment.',
+  },
+  {
+    name: 'Documentation Portal',
+    path: '/docs',
+    audience: 'DevOps & Engineers',
+    summary: 'Searchable multi-chapter reference covering setup, security specs, APIs, and mobile CI.',
+  },
+  {
+    name: 'Open Source & Governance',
+    path: '/open-source',
+    audience: 'Contributors & Auditors',
+    summary: 'AGPL-3.0-only + Section 7 Exception legal terms, contribution paths, and voluntary support.',
+  },
+];
+
 export interface DocTopic {
   id: string;
   category: string;
@@ -378,8 +525,36 @@ export interface DocTopic {
 
 export const DOCUMENTATION_TOPICS: DocTopic[] = [
   {
+    id: 'why-scribble-it',
+    category: 'Foundations & Origin',
+    title: 'Why SCRIBBLE-IT Was Created',
+    summary:
+      'Learn why NEEREJ S SURESAN and Njure Tech (formally Njure Group) founded SCRIBBLE-IT to replace overpriced per-seat ITSM suites with transparent, multi-tenant open-source engineering.',
+    bullets: [
+      'Most enterprise service desks withhold RBAC, CAB governance, CMDB topology, and audit immutability behind high per-seat paywalls.',
+      'SCRIBBLE-IT provides every organization—startups, schools, MSPs, and enterprises—the complete 31-module suite completely free under AGPL-3.0-only.',
+      'Security boundaries are never cosmetic: non-superuser PostgreSQL Row-Level Security isolates tenants directly inside SQL transactions.',
+      'Gemini AI capabilities stay strictly advisory via backend quotas and append-only AI logs, keeping humans accountable for every approval and change vote.',
+    ],
+    repoDocPath: 'README.md',
+  },
+  {
+    id: 'how-it-started',
+    category: 'Foundations & Origin',
+    title: 'How SCRIBBLE-IT Started & Evolved',
+    summary:
+      'Trace the technical progression from internal Njure Group operations tooling to a unified five-platform open-source ecosystem.',
+    bullets: [
+      'Stage 1 (Domain Blueprint): Modeled full ITIL workflows—Incidents, Requests, Problems, Changes, SLAs, and Assets—without brittle third-party plugin dependencies.',
+      'Stage 2 (Shared TypeScript Core): Extracted canonical domain types, RBAC evaluation rules, and single-flight API transport into packages/*.',
+      'Stage 3 (Zero-Trust Backend): Built FastAPI /api/v1, 50 async SQLAlchemy models, Argon2id hashing, and Fernet secret encryption.',
+      'Stage 4 (Native Clients): Added Rust + Tauri 2 desktop installers for Windows, macOS, and Linux, plus an Expo native Android app backed by SecureStore.',
+    ],
+    repoDocPath: 'docs/architecture/repository-audit.md',
+  },
+  {
     id: 'getting-started',
-    category: 'Foundations',
+    category: 'Foundations & Origin',
     title: 'Getting Started',
     summary:
       'Understand the SCRIBBLE-IT monorepo layout spanning the React 19 SPA, shared @scribble-it/* packages, FastAPI + PostgreSQL backend, Tauri 2 desktop clients, and Expo Android app.',
@@ -394,7 +569,7 @@ export const DOCUMENTATION_TOPICS: DocTopic[] = [
   },
   {
     id: 'installation',
-    category: 'Foundations',
+    category: 'Foundations & Origin',
     title: 'Platform Installation Overview',
     summary:
       'Choose between cloud-hosted containers, self-hosted Docker Compose, native Desktop packages (Windows, macOS, Linux), or the Android APK.',
