@@ -79,8 +79,8 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
             <img
               src={
                 theme === 'dark'
-                  ? BRAND_ASSETS.logoHorizontalDarkTextSvg
-                  : BRAND_ASSETS.logoHorizontalLightTextSvg
+                  ? BRAND_ASSETS.logoHorizontalLightTextSvg
+                  : BRAND_ASSETS.logoHorizontalDarkTextSvg
               }
               alt={PROJECT_IDENTITY.productName}
               className="hidden sm:block h-7 w-auto shrink-0"
@@ -228,8 +228,8 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
               <img
                 src={
                   theme === 'dark'
-                    ? BRAND_ASSETS.logoHorizontalDarkTextSvg
-                    : BRAND_ASSETS.logoHorizontalLightTextSvg
+                    ? BRAND_ASSETS.logoHorizontalLightTextSvg
+                    : BRAND_ASSETS.logoHorizontalDarkTextSvg
                 }
                 alt={PROJECT_IDENTITY.productName}
                 className="h-7 w-auto"

@@ -99,8 +99,8 @@ export const OriginStoryPage: React.FC = () => {
                   <img
                     src={
                       theme === 'dark'
-                        ? BRAND_ASSETS.logoHorizontalDarkTextSvg
-                        : BRAND_ASSETS.logoHorizontalLightTextSvg
+                        ? BRAND_ASSETS.logoHorizontalLightTextSvg
+                        : BRAND_ASSETS.logoHorizontalDarkTextSvg
                     }
                     alt="SCRIBBLE-IT official horizontal brand logo"
                     className="h-9 w-auto max-w-[200px] object-contain"

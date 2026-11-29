@@ -27,6 +27,8 @@ test('SCRIBBLE-IT Android native project preserves canonical identity, official 
   assert.equal(pkgJson.name, 'scribble-it-android');
   assert.equal(pkgJson.version, '1.0.0');
   assert.equal(pkgJson.dependencies['expo-asset'], '~11.0.5');
+  assert.equal(pkgJson.dependencies['query-string'], '^7.1.3');
+  assert.equal(pkgJson.dependencies['react-native'], '0.76.9');
   assert.equal(pkgJson.dependencies['expo-font'], '~13.0.4');
   assert.equal(pkgJson.dependencies['@expo/vector-icons'], '~14.0.4');
   assert.match(appConfig, /package:\s*'in\.njuretech\.scribbleit'/);

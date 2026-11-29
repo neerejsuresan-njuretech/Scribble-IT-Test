@@ -179,8 +179,8 @@ export const LandingWebsitePage: React.FC = () => {
                   <img
                     src={
                       theme === 'dark'
-                        ? BRAND_ASSETS.logoHorizontalDarkTextSvg
-                        : BRAND_ASSETS.logoHorizontalLightTextSvg
+                        ? BRAND_ASSETS.logoHorizontalLightTextSvg
+                        : BRAND_ASSETS.logoHorizontalDarkTextSvg
                     }
                     alt="SCRIBBLE-IT official wordmark"
                     className="h-8 w-auto object-contain"
