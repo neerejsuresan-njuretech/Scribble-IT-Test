@@ -64,7 +64,15 @@ test('Android build script, CI workflow, and deploy-pages integration follow saf
 
   assert.match(ciYaml, /name:\s*Build & Verify Android Application/);
   assert.match(ciYaml, /java-version:\s*"17"/);
-  assert.match(ciYaml, /android-actions\/setup-android/);
+  assert.match(ciYaml, /android-actions\/setup-android@v4/);
+  assert.match(ciYaml, /cmdline-tools;latest/);
+  assert.match(ciYaml, /platforms;android-35/);
+  assert.match(ciYaml, /build-tools;35\.0\.0/);
+  assert.doesNotMatch(
+    ciYaml,
+    /sdkmanager\s+['"]?tools\b|\bpackages:.*\btools\b(?!-)/,
+    'Deprecated Android SDK "tools" package must never be installed'
+  );
   assert.match(ciYaml, /scripts\/build-android-release\.sh/);
   assert.doesNotMatch(
     ciYaml,

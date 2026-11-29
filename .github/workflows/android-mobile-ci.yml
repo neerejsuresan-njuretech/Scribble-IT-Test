@@ -44,6 +44,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ">=24.12.0 <25"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/android/package-lock.json
 
       - name: Set up Java JDK 17 (Temurin)
         uses: actions/setup-java@v4
@@ -52,7 +56,44 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK & Build Tools
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: latest
+          packages: >-
+            cmdline-tools;latest
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+            ndk;26.1.10909125
+
+      - name: Configure Android SDK environment and accept licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "$SDK_DIR" ]]; then
+            echo "ERROR: Android SDK directory not found at $SDK_DIR" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+
+          SDKMANAGER_BIN="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | sort -V | tail -n 1 || true)"
+          if [[ -z "$SDKMANAGER_BIN" || ! -x "$SDKMANAGER_BIN" ]]; then
+            echo "ERROR: Unable to locate sdkmanager inside $SDK_DIR/cmdline-tools" >&2
+            exit 1
+          fi
+
+          echo "$(dirname "$SDKMANAGER_BIN")" >> "$GITHUB_PATH"
+          if [[ -d "$SDK_DIR/platform-tools" ]]; then
+            echo "${SDK_DIR}/platform-tools" >> "$GITHUB_PATH"
+          fi
+          if [[ -d "$SDK_DIR/build-tools/35.0.0" ]]; then
+            echo "${SDK_DIR}/build-tools/35.0.0" >> "$GITHUB_PATH"
+          fi
+
+          yes | "$SDKMANAGER_BIN" --licenses >/dev/null || true
+          "$SDKMANAGER_BIN" --list_installed
 
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
@@ -61,14 +102,17 @@ jobs:
 
       - name: Install root & mobile/android npm dependencies
         run: |
-          npm ci
-          npm --prefix mobile/android ci
+          npm ci --no-audit --no-fund
+          npm --prefix mobile/android ci --no-audit --no-fund
 
-      - name: Run shared package & frontend Android regression tests
+      - name: Run shared package, TypeScript, lint, brand & Android unit tests
         run: |
+          npm run lint
           npm run typecheck:packages
+          npm --prefix mobile/android run typecheck
+          npm --prefix mobile/android run lint
           npm run verify:brand
-          npx tsx --test tests/frontend/android_mobile.test.ts
+          npx tsx --test tests/frontend/android_mobile.test.ts mobile/android/tests/android_core.test.ts
 
       - name: Build & verify Android APK and AAB packages
         env:
@@ -83,9 +127,14 @@ jobs:
       - name: Verify non-empty APK, AAB and SHA256SUMS-android.txt in release/android
         run: |
           APK_FILE="$(find release/android -maxdepth 1 -type f -name '*.apk' ! -name '*-debug.apk' | head -n 1)"
+          DEBUG_APK_FILE="$(find release/android -maxdepth 1 -type f -name '*-debug.apk' | head -n 1)"
           AAB_FILE="$(find release/android -maxdepth 1 -type f -name '*.aab' | head -n 1)"
+          if [[ -z "$DEBUG_APK_FILE" || ! -s "$DEBUG_APK_FILE" ]]; then
+            echo "Expected non-empty debug .apk in release/android/" >&2
+            exit 1
+          fi
           if [[ -z "$APK_FILE" || ! -s "$APK_FILE" ]]; then
-            echo "Expected non-empty .apk in release/android/" >&2
+            echo "Expected non-empty release .apk in release/android/" >&2
             exit 1
           fi
           if [[ -z "$AAB_FILE" || ! -s "$AAB_FILE" ]]; then
@@ -97,9 +146,11 @@ jobs:
           cat release/android/android-verification.txt
 
       - name: Upload verified Android build artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: scribble-it-android-release
+          if-no-files-found: warn
           path: |
             release/android/*.apk
             release/android/*.aab
@@ -130,7 +181,7 @@ jobs:
 
           **Organization:** Njure Tech (formally Njure Group)
           **Application ID:** \`in.njuretech.scribbleit\`
-          **Compatibility:** Android 8.0 (API 26+) · \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`
+          **Compatibility:** Android 7.0 (API 24+) · \`arm64-v8a\`, \`armeabi-v7a\`, \`x86\`, \`x86_64\`
 
           ## Packages & Sizes
           - **Installable APK:** \`$(basename "$APK_FILE")\` (${APK_BYTES} bytes)
