@@ -65,6 +65,7 @@ jobs:
             platforms;android-35
             build-tools;35.0.0
             ndk;26.1.10909125
+            cmake;3.22.1
 
       - name: Configure Android SDK environment and accept licenses
         shell: bash
@@ -117,12 +118,21 @@ jobs:
       - name: Build & verify Android APK and AAB packages
         env:
           CI: "true"
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=768m"
+          JAVA_TOOL_OPTIONS: "-XX:+UseG1GC"
           EXPO_PUBLIC_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash scripts/build-android-release.sh
+
+      - name: Capture JVM / Gradle crash logs on failure
+        if: failure()
+        run: |
+          find mobile/android -maxdepth 4 -name 'hs_err_pid*.log' -exec sh -c 'echo "=== {} ==="; head -n 80 "{}"' \; || true
+          free -h || true
+          df -h || true
 
       - name: Verify non-empty APK, AAB and SHA256SUMS-android.txt in release/android
         run: |

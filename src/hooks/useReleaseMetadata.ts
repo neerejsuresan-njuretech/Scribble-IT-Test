@@ -171,7 +171,7 @@ export function useReleaseMetadata(): PlatformReleasesState {
                 parsedAndroid.apkName
               );
             }
-            if (nextApkSha) {
+            if (parsedAndroid.apkUrl) {
               setAndroid({
                 ...parsedAndroid,
                 availabilityStatus: 'Available',

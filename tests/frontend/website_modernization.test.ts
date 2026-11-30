@@ -155,3 +155,29 @@ test('Android release resolver strictly requires verified non-draft APK & SHA-25
   assert.equal(verified.apkUrl, apkUrl);
   assert.equal(verified.aabUrl, aabUrl);
 });
+
+test('Theme-aware SVG wordmarks pair light-text logo with dark theme and dark-text logo with light theme', () => {
+  const lightTextSvg = fs.readFileSync(
+    path.join(REPO_ROOT, 'assets/brand/logos/transparent/scribble-it-horizontal-transparent-light-text.svg'),
+    'utf8'
+  );
+  const darkTextSvg = fs.readFileSync(
+    path.join(REPO_ROOT, 'assets/brand/logos/transparent/scribble-it-horizontal-transparent-dark-text.svg'),
+    'utf8'
+  );
+  assert.match(lightTextSvg, /fill="#F5F8FF"/i);
+  assert.match(darkTextSvg, /fill="#0B1F3B"/i);
+
+  for (const rel of [
+    'src/components/public/PublicSiteLayout.tsx',
+    'src/pages/public/LandingWebsitePage.tsx',
+    'src/pages/public/OriginStoryPage.tsx',
+  ]) {
+    const content = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    assert.match(
+      content,
+      /theme === 'dark'\s*\?\s*BRAND_ASSETS\.logoHorizontalLightTextSvg\s*:\s*BRAND_ASSETS\.logoHorizontalDarkTextSvg/,
+      `${rel} must render light-text SVG in dark mode and dark-text SVG in light mode`
+    );
+  }
+});

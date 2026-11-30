@@ -49,10 +49,22 @@ test -f "${ANDROID_GRADLE_DIR}/app/build.gradle"
 # Verify canonical Application ID & zero cleartext traffic leakage
 grep -q "${APP_ID}" "${ANDROID_GRADLE_DIR}/app/build.gradle"
 
-echo "[4/6] Building Android Debug + Release APK and Play App Bundle (.aab)..."
+echo "[4/6] Configuring Gradle memory/workers and building Debug + Release APK and AAB..."
+GRADLE_PROPS="${ANDROID_GRADLE_DIR}/gradle.properties"
+if [[ -f "${GRADLE_PROPS}" ]]; then
+  sed -i -E 's/^#?\s*org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError/' "${GRADLE_PROPS}"
+  sed -i -E 's/^#?\s*org\.gradle\.parallel=.*/org.gradle.parallel=true/' "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.jvmargs=' "${GRADLE_PROPS}" || echo 'org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError' >> "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.parallel=' "${GRADLE_PROPS}" || echo 'org.gradle.parallel=true' >> "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.caching=' "${GRADLE_PROPS}" || echo 'org.gradle.caching=true' >> "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.daemon=' "${GRADLE_PROPS}" || echo 'org.gradle.daemon=false' >> "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.workers\.max=' "${GRADLE_PROPS}" || echo 'org.gradle.workers.max=2' >> "${GRADLE_PROPS}"
+  grep -q '^kotlin\.daemon\.jvm\.options=' "${GRADLE_PROPS}" || echo 'kotlin.daemon.jvm.options=-Xmx1536m' >> "${GRADLE_PROPS}"
+fi
+
 cd "${ANDROID_GRADLE_DIR}"
 chmod +x ./gradlew
-./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+./gradlew --no-daemon --stacktrace assembleDebug assembleRelease bundleRelease
 
 echo "[5/6] Resolving build outputs & verifying artifacts..."
 DEBUG_APK="$(find "${ANDROID_GRADLE_DIR}/app/build/outputs/apk/debug" -maxdepth 2 -type f -name '*.apk' | head -n 1)"
@@ -76,9 +88,17 @@ SIGNING_STATE="debug-keystore"
 KEYSTORE_FILE=""
 if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" && -n "${ANDROID_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_KEY_ALIAS:-}" ]]; then
   echo "Signing release APK using configured release keystore..."
+  export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-${ANDROID_KEYSTORE_PASSWORD}}"
   KEYSTORE_FILE="$(mktemp /tmp/scribble-android-XXXX.jks)"
   trap 'rm -f "${KEYSTORE_FILE}"' EXIT
   echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_FILE}"
+
+  ZIPALIGN_BIN="$(command -v zipalign || find "${ANDROID_HOME:-/opt/android-sdk}/build-tools" -type f -name zipalign 2>/dev/null | sort -V | tail -n 1 || true)"
+  ALIGNED_APK="${RELEASE_APK}"
+  if [[ -n "${ZIPALIGN_BIN}" && -x "${ZIPALIGN_BIN}" ]]; then
+    ALIGNED_APK="${ANDROID_GRADLE_DIR}/app/build/outputs/apk/release/aligned-release.apk"
+    "${ZIPALIGN_BIN}" -f -p 4 "${RELEASE_APK}" "${ALIGNED_APK}"
+  fi
 
   APKSIGNER_BIN="$(command -v apksigner || find "${ANDROID_HOME:-/opt/android-sdk}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
   if [[ -n "${APKSIGNER_BIN}" && -x "${APKSIGNER_BIN}" ]]; then
@@ -88,7 +108,7 @@ if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" && -n "${ANDROID_KEYSTORE_PASSWORD:-}" &
       --ks-key-alias "${ANDROID_KEY_ALIAS}" \
       --key-pass "env:ANDROID_KEY_PASSWORD" \
       --out "${ANDROID_GRADLE_DIR}/app/build/outputs/apk/release/signed-release.apk" \
-      "${RELEASE_APK}"
+      "${ALIGNED_APK}"
     RELEASE_APK="${ANDROID_GRADLE_DIR}/app/build/outputs/apk/release/signed-release.apk"
     "${APKSIGNER_BIN}" verify --verbose "${RELEASE_APK}"
     SIGNING_STATE="keystore-signed"
@@ -106,7 +126,7 @@ APKSIGNER_BIN="$(command -v apksigner || find "${ANDROID_HOME:-/opt/android-sdk}
 
 BADGING_INFO="aapt2_unavailable"
 if [[ -n "${AAPT2_BIN}" && -x "${AAPT2_BIN}" ]]; then
-  BADGING_INFO="$("${AAPT2_BIN}" dump badging "${STAGE_DIR}/${APK_OUT_NAME}" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:)" | tr '\n' ' ')"
+  BADGING_INFO="$("${AAPT2_BIN}" dump badging "${STAGE_DIR}/${APK_OUT_NAME}" | { grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:)" || true; } | tr '\n' ' ')"
   echo "${BADGING_INFO}" | grep -q "name='${APP_ID}'" || {
     echo "ERROR: APK package identifier mismatch; expected ${APP_ID}, got: ${BADGING_INFO}" >&2
     exit 1

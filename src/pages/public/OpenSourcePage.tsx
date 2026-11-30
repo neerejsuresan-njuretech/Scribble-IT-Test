@@ -105,11 +105,15 @@ export const OpenSourcePage: React.FC = () => {
                 alt="SCRIBBLE-IT brand emblem"
                 className="w-11 h-11 rounded-lg shrink-0"
               />
-              <img
-                src={BRAND_ASSETS.njureTechLogoPng}
-                alt="Njure Tech emblem"
-                className="w-11 h-11 rounded-lg bg-[#0B1F3B] p-1.5 object-contain shrink-0"
-              />
+              <span className="inline-flex items-center bg-white px-2.5 py-1.5 rounded-lg border border-neutral-200 shrink-0">
+                <img
+                  src={BRAND_ASSETS.njureTechLogoPng}
+                  alt="Njure Tech emblem"
+                  width={456}
+                  height={174}
+                  className="h-7 w-auto object-contain"
+                />
+              </span>
               <Link
                 to="/story"
                 className="text-xs font-semibold text-[#22D3EE] hover:underline inline-flex items-center gap-1 ml-1"

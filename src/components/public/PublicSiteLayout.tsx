@@ -238,11 +238,15 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
                 {PROJECT_IDENTITY.tagline}
               </p>
               <div className="flex items-start gap-2.5 pt-1">
-                <img
-                  src={BRAND_ASSETS.njureTechLogoPng}
-                  alt="Njure Tech"
-                  className="w-8 h-8 rounded bg-[#0B1F3B] p-1 object-contain shrink-0"
-                />
+                <span className="inline-flex items-center bg-white px-2 py-1 rounded border border-neutral-200 shrink-0">
+                  <img
+                    src={BRAND_ASSETS.njureTechLogoPng}
+                    alt="Njure Tech"
+                    width={456}
+                    height={174}
+                    className="h-6 w-auto object-contain"
+                  />
+                </span>
                 <div className="text-xs text-neutral-400 space-y-0.5">
                   <div className="font-semibold text-neutral-200">
                     {PROJECT_IDENTITY.productAttribution}

@@ -114,11 +114,15 @@ export const OriginStoryPage: React.FC = () => {
 
                 <div className="space-y-3 text-xs sm:text-sm text-neutral-400 leading-relaxed">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={BRAND_ASSETS.njureTechLogoPng}
-                      alt="Njure Tech emblem"
-                      className="w-9 h-9 rounded-md object-contain bg-[#0B1F3B] p-1 shrink-0"
-                    />
+                    <span className="inline-flex items-center bg-white px-2 py-1 rounded border border-neutral-200 shrink-0">
+                      <img
+                        src={BRAND_ASSETS.njureTechLogoPng}
+                        alt="Njure Tech emblem"
+                        width={456}
+                        height={174}
+                        className="h-6 w-auto object-contain"
+                      />
+                    </span>
                     <div>
                       <div className="font-semibold text-neutral-100">
                         {PROJECT_IDENTITY.founderName}

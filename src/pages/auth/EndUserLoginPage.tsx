@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
-import { UserCheck, ArrowLeft, LogIn } from 'lucide-react';
+import { UserCheck, ArrowLeft, LogIn, Sun, Moon } from 'lucide-react';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 
 export const EndUserLoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { authAccounts, registerAccount, loginWithCredentials, loginAsTestAccount, loginViaGooglePortal, activeTenant, getPortalBranding } = useITSM();
+  const { authAccounts, registerAccount, loginWithCredentials, loginAsTestAccount, loginViaGooglePortal, activeTenant, getPortalBranding, theme, toggleTheme } = useITSM();
   const endUserBrand = getPortalBranding('enduser');
 
   const endUsers = authAccounts.filter(a => a.portalType === 'end_user');
@@ -58,9 +59,21 @@ export const EndUserLoginPage: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>All Portals</span>
         </Link>
-        <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider truncate">
-          {endUserBrand.portalName}
-        </span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src={theme === 'dark' ? BRAND_ASSETS.logoHorizontalLightTextSvg : BRAND_ASSETS.logoHorizontalDarkTextSvg}
+            alt="SCRIBBLE-IT"
+            className="h-5 w-auto object-contain shrink-0"
+          />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-1.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 shrink-0"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
+          </button>
+        </div>
       </div>
 
       <div className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">

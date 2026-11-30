@@ -696,7 +696,7 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
                     )}
                   </div>
 
-                  {android.apkSha256 && (
+                  {android.apkSha256 ? (
                     <div className="p-3.5 border border-neutral-800 bg-neutral-900/50 rounded-md space-y-1.5">
                       <div className="flex items-center justify-between text-xs text-neutral-400">
                         <span className="font-semibold text-neutral-200">
@@ -718,6 +718,23 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
                         {android.apkSha256}
                       </code>
                     </div>
+                  ) : (
+                    android.sha256SumsUrl && (
+                      <div className="p-3.5 border border-neutral-800 bg-neutral-900/50 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-neutral-300 font-medium">
+                          Verify APK checksum in published release manifest
+                        </span>
+                        <a
+                          href={android.sha256SumsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#22D3EE] hover:underline font-semibold inline-flex items-center gap-1"
+                        >
+                          <span>SHA256SUMS-android.txt</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )
                   )}
                 </div>
 
@@ -743,6 +760,28 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
                       <span>Android Security</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
+                    {android.sha256SumsUrl && (
+                      <a
+                        href={android.sha256SumsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-neutral-300 hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>SHA-256 Sums</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                    {android.releasePageUrl && (
+                      <a
+                        href={android.releasePageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-neutral-300 hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>GitHub Release</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
@@ -767,10 +806,19 @@ export const ReleaseDownloadCenter: React.FC<ReleaseDownloadCenterProps> = ({
                     Read Mobile Build Guide
                   </Link>
                   <a
+                    href={`${GITHUB_REPOSITORY_URL}/releases`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-neutral-200 hover:underline font-semibold inline-flex items-center gap-1"
+                  >
+                    <span>Check Releases</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a
                     href={`${GITHUB_REPOSITORY_URL}/tree/main/mobile/android`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-neutral-200 hover:underline inline-flex items-center gap-1"
+                    className="text-neutral-300 hover:underline inline-flex items-center gap-1"
                   >
                     <span>Source</span>
                     <ExternalLink className="w-3 h-3" />

@@ -22,6 +22,7 @@ import {
 import { detectFallbackDesktopPlatform, isTauriDesktop } from '../../desktop/runtime';
 import { getCachedDesktopRuntimeInfo } from '../../desktop/desktopBridge';
 import { DesktopControlPanel } from '../../desktop/DesktopControlPanel';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 
 interface ServiceNowHeaderProps {
   onToggleNavigator: () => void;
@@ -129,7 +130,11 @@ export const ServiceNowHeader: React.FC<ServiceNowHeaderProps> = ({
                   className="w-7 h-7 rounded object-contain border border-neutral-800 bg-neutral-900 p-0.5 shrink-0"
                 />
               ) : (
-                <span className="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block shrink-0" />
+                <img
+                  src={BRAND_ASSETS.appIconSvg}
+                  alt={brand.portalName}
+                  className="w-7 h-7 rounded object-contain shrink-0"
+                />
               )}
               <div className="flex flex-col leading-tight min-w-0">
                 <span className="font-bold tracking-tight text-neutral-100 text-xs sm:text-sm max-w-[100px] sm:max-w-[155px] truncate">

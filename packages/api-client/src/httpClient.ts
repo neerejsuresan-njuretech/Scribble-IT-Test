@@ -45,13 +45,18 @@ export interface HttpClientConfig {
   onSessionExpired?: (reason: 'refresh_failed' | 'unauthorized') => void;
 }
 
+interface ScribbleRuntimeGlobal {
+  __SCRIBBLE_ENV__?: Record<string, string | undefined>;
+  process?: { env?: Record<string, string | undefined> };
+}
+
 function readRuntimeEnv(key: string): string | undefined {
-  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  if (metaEnv && key in metaEnv) return metaEnv[key];
-  const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
-    .process;
-  if (proc?.env && key in proc.env) {
-    return proc.env[key];
+  const g = globalThis as unknown as ScribbleRuntimeGlobal;
+  if (g.__SCRIBBLE_ENV__ && key in g.__SCRIBBLE_ENV__) {
+    return g.__SCRIBBLE_ENV__[key];
+  }
+  if (g.process?.env && key in g.process.env) {
+    return g.process.env[key];
   }
   return undefined;
 }

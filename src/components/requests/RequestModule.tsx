@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { MinimalStatus } from '../common/DotMatrixDisplay';
@@ -32,11 +32,12 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
     currentUser,
     activeTenant
   } = useITSM();
-  const [selectedId, setSelectedId] = useState<string>(requests[0]?.id || '');
+  const [selectedId, setSelectedId] = useState<string>('');
   const [approvalNote, setApprovalNote] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [slaFilter, setSlaFilter] = useState<'all' | 'breach_critical' | 'warning' | 'healthy'>('all');
   const [viewMode, setViewMode] = useState<'table' | 'split'>('table');
+  const detailTopRef = useRef<HTMLDivElement | null>(null);
 
   const corporateApproverOptions = useMemo(
     () =>
@@ -69,11 +70,49 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
     });
   }, [requests, searchQuery, slaFilter]);
 
+  const activeSelectedRequest =
+    (selectedId &&
+      (filteredRequests.find(r => r.id === selectedId) ||
+        requests.find(r => r.id === selectedId))) ||
+    null;
+
   const selectedRequest =
-    filteredRequests.find(r => r.id === selectedId) ||
-    requests.find(r => r.id === selectedId) ||
-    filteredRequests[0] ||
-    requests[0];
+    viewMode === 'split'
+      ? activeSelectedRequest || filteredRequests[0] || requests[0]
+      : activeSelectedRequest;
+
+  useEffect(() => {
+    if (!selectedId || typeof window === 'undefined') return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const el = detailTopRef.current;
+        if (!el) return;
+        const scrollMain = el.closest('main');
+        if (scrollMain && scrollMain.scrollHeight > scrollMain.clientHeight) {
+          const elRect = el.getBoundingClientRect();
+          const mainRect = scrollMain.getBoundingClientRect();
+          const targetTop = scrollMain.scrollTop + (elRect.top - mainRect.top) - 12;
+          scrollMain.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [selectedId, viewMode]);
+
+  const handleSelectRequest = (id: string) => {
+    setSelectedId(id);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        detailTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
 
   const handleApprove = (roleName: string) => {
     if (!selectedRequest) return;
@@ -125,7 +164,13 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
     const requestDeadline = getRequestSlaDeadline(selectedRequest);
 
     return (
-      <div className="border border-neutral-800 bg-neutral-950 p-5 sm:p-6 space-y-5">
+      <div
+        className={`border bg-neutral-950 p-5 sm:p-6 space-y-5 ${
+          viewMode === 'table'
+            ? 'border-neutral-700 ring-1 ring-neutral-700/60'
+            : 'border-neutral-800'
+        }`}
+      >
         <div className="space-y-3 border-b border-neutral-800 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
@@ -144,9 +189,22 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
                 }
               />
             </div>
-            <span className="text-neutral-400 tabular-nums">
-              Est. Delivery: {selectedRequest.deliveryEstimateDays} business day(s)
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-neutral-400 tabular-nums">
+                Est. Delivery: {selectedRequest.deliveryEstimateDays} business day(s)
+              </span>
+              {viewMode === 'table' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedId('')}
+                  aria-label="Close selected request details"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white text-xs font-medium rounded transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Close</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <h2 className="text-base sm:text-lg font-bold text-neutral-100">
@@ -428,7 +486,10 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
       </div>
 
       {viewMode === 'table' ? (
-        <div className="space-y-5">
+        <div ref={detailTopRef} className="space-y-5 scroll-mt-20">
+          {/* Selected Request Approval & SLA Inspector — opens on top once selected */}
+          {selectedRequest && renderDetailPanel()}
+
           {/* High-Density Service Request Table with Dedicated SLA Countdown Column */}
           <div className="border border-neutral-800 bg-neutral-950 overflow-hidden">
             <div className="overflow-x-auto">
@@ -458,7 +519,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
                       return (
                         <tr
                           key={req.id}
-                          onClick={() => setSelectedId(req.id)}
+                          onClick={() => handleSelectRequest(req.id)}
                           className={`cursor-pointer transition-colors ${
                             isSelected ? 'bg-neutral-900' : 'hover:bg-neutral-900/40'
                           }`}
@@ -522,15 +583,12 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
               </table>
             </div>
           </div>
-
-          {/* Selected Request Approval & SLA Inspector */}
-          {renderDetailPanel()}
         </div>
       ) : (
-        /* Split View: Request List on Left, Multi-Stage Approvals on Right */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        /* Split View: Request List on Left, Multi-Stage Approvals on Right (Top on mobile) */
+        <div ref={detailTopRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-20">
           {/* Left: Request items */}
-          <div className="lg:col-span-5 border border-neutral-800 divide-y divide-neutral-800 bg-neutral-950 max-h-[750px] overflow-y-auto">
+          <div className="order-2 lg:order-1 lg:col-span-5 border border-neutral-800 divide-y divide-neutral-800 bg-neutral-950 max-h-[750px] overflow-y-auto">
             {filteredRequests.length === 0 ? (
               <div className="p-8 text-center text-neutral-500 text-xs">
                 No service requests match the current filters.
@@ -542,7 +600,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
                 return (
                   <div
                     key={req.id}
-                    onClick={() => setSelectedId(req.id)}
+                    onClick={() => handleSelectRequest(req.id)}
                     className={`p-4 transition-colors cursor-pointer space-y-2 ${
                       isSelected ? 'bg-neutral-900' : 'hover:bg-neutral-900/50'
                     }`}
@@ -592,7 +650,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
           </div>
 
           {/* Right: Multi-stage Approval Workflow */}
-          <div className="lg:col-span-7">{renderDetailPanel()}</div>
+          <div className="order-1 lg:order-2 lg:col-span-7 lg:sticky lg:top-4">{renderDetailPanel()}</div>
         </div>
       )}
     </div>

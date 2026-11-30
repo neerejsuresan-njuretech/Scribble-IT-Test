@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { CustomFormDefinition } from '../../types/itsm';
 import { DotMatrixText, MinimalStatus } from '../common/DotMatrixDisplay';
 import {
   Search, Plus, ArrowRight,
-  CheckCircle2, Activity, BookOpen, FormInput
+  CheckCircle2, Activity, BookOpen, FormInput, X
 } from 'lucide-react';
 
 interface CustomerPortalProps {
@@ -33,6 +33,32 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenNewTicket 
   // Interactive Custom Form modal/inline state
   const [activeCustomForm, setActiveCustomForm] = useState<CustomFormDefinition | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [selectedPortalRequestId, setSelectedPortalRequestId] = useState<string>('');
+  const portalRequestTopRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedPortalRequestId || typeof window === 'undefined') return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const el = portalRequestTopRef.current;
+        if (!el) return;
+        const scrollMain = el.closest('main');
+        if (scrollMain && scrollMain.scrollHeight > scrollMain.clientHeight) {
+          const elRect = el.getBoundingClientRect();
+          const mainRect = scrollMain.getBoundingClientRect();
+          const targetTop = scrollMain.scrollTop + (elRect.top - mainRect.top) - 16;
+          scrollMain.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [selectedPortalRequestId]);
 
   const currencySymbol = activeTenant.currency === 'GBP' ? '£' : activeTenant.currency === 'EUR' ? '€' : '$';
 
@@ -437,7 +463,74 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenNewTicket 
             <span className="text-neutral-500 tabular-nums">({myIncidents.length + myRequests.length})</span>
           </div>
 
-          <div className="space-y-3">
+          <div ref={portalRequestTopRef} className="space-y-3 scroll-mt-20">
+            {(() => {
+              const selectedPortalRequest = myRequests.find(r => r.id === selectedPortalRequestId);
+              if (!selectedPortalRequest) return null;
+              return (
+                <div className="p-4 border border-neutral-700 bg-neutral-900/60 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2 border-b border-neutral-800 pb-2.5">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold font-mono-strict text-neutral-100">
+                          {selectedPortalRequest.id}
+                        </span>
+                        <MinimalStatus
+                          status={selectedPortalRequest.status}
+                          variant={
+                            selectedPortalRequest.status === 'completed'
+                              ? 'emerald'
+                              : selectedPortalRequest.status === 'rejected'
+                              ? 'red'
+                              : 'amber'
+                          }
+                        />
+                      </div>
+                      <div className="font-bold text-neutral-100 text-sm">
+                        {selectedPortalRequest.catalogItemName}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPortalRequestId('')}
+                      aria-label="Close request details"
+                      className="inline-flex items-center gap-1 px-2 py-1 border border-neutral-700 bg-neutral-950 text-neutral-300 hover:text-white rounded text-[11px]"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Close</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-neutral-300 leading-relaxed">
+                    {selectedPortalRequest.description}
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map(st => (
+                      <div
+                        key={st}
+                        className={`p-1.5 border text-center text-[10px] ${
+                          selectedPortalRequest.currentStage === st
+                            ? 'border-neutral-400 bg-neutral-950 text-neutral-100 font-bold'
+                            : selectedPortalRequest.currentStage > st
+                            ? 'border-neutral-800 bg-neutral-950/60 text-neutral-400'
+                            : 'border-neutral-900 text-neutral-600'
+                        }`}
+                      >
+                        Stage 0{st}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-neutral-400 pt-1">
+                    <span>Est. Delivery: {selectedPortalRequest.deliveryEstimateDays} business day(s)</span>
+                    <span className="font-mono-strict font-bold text-neutral-200">
+                      {selectedPortalRequest.cost > 0
+                        ? `${currencySymbol}${selectedPortalRequest.cost.toLocaleString()}`
+                        : 'Free'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
             {myIncidents.length === 0 && myRequests.length === 0 ? (
               <div className="text-xs text-neutral-500 py-6 text-center">
                 No open tickets under {activeTenant.name}.
@@ -468,14 +561,18 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenNewTicket 
                 {myRequests.map(req => (
                   <div
                     key={req.id}
-                    onClick={() => navigate('/requests')}
-                    className="p-3 border border-neutral-800/80 bg-neutral-900/30 hover:bg-neutral-900/60 transition-colors cursor-pointer space-y-1.5 text-xs"
+                    onClick={() => setSelectedPortalRequestId(req.id)}
+                    className={`p-3 border transition-colors cursor-pointer space-y-1.5 text-xs ${
+                      selectedPortalRequestId === req.id
+                        ? 'border-neutral-600 bg-neutral-900/70'
+                        : 'border-neutral-800/80 bg-neutral-900/30 hover:bg-neutral-900/60'
+                    }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-neutral-200">{req.id}</span>
                       <MinimalStatus
                         status={req.status}
-                        variant={req.status === 'completed' ? 'emerald' : 'amber'}
+                        variant={req.status === 'completed' ? 'emerald' : req.status === 'rejected' ? 'red' : 'amber'}
                       />
                     </div>
                     <div className="text-neutral-300 truncate">{req.catalogItemName}</div>

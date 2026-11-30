@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
-import { Shield, ArrowLeft, KeyRound } from 'lucide-react';
+import { Shield, ArrowLeft, KeyRound, Sun, Moon } from 'lucide-react';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 
 export const IamLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -12,7 +13,9 @@ export const IamLoginPage: React.FC = () => {
     loginAsTestAccount,
     loginViaGooglePortal,
     activeTenant,
-    getPortalBranding
+    getPortalBranding,
+    theme,
+    toggleTheme
   } = useITSM();
 
   const iamBrand = getPortalBranding('iam');
@@ -65,7 +68,22 @@ export const IamLoginPage: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>All Portals</span>
         </Link>
-        <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">IAM PORTAL AUTH</span>
+        <div className="flex items-center gap-2.5">
+          <img
+            src={theme === 'dark' ? BRAND_ASSETS.logoHorizontalLightTextSvg : BRAND_ASSETS.logoHorizontalDarkTextSvg}
+            alt="SCRIBBLE-IT"
+            className="h-5 w-auto object-contain shrink-0"
+          />
+          <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">IAM</span>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-1.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 shrink-0"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
+          </button>
+        </div>
       </div>
 
       <div className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
-import { Laptop, ShieldCheck, ArrowLeft, KeyRound, CheckCircle2, XCircle, Lock, ShieldAlert } from 'lucide-react';
+import { Laptop, ShieldCheck, ArrowLeft, KeyRound, CheckCircle2, XCircle, Lock, ShieldAlert, Sun, Moon } from 'lucide-react';
+import { BRAND_ASSETS } from '../../assets/brandAssets';
 
 export const EmployeeLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,7 +18,9 @@ export const EmployeeLoginPage: React.FC = () => {
     loginAsTestAccount,
     registerAccount,
     loginViaGooglePortal,
-    getPortalBranding
+    getPortalBranding,
+    theme,
+    toggleTheme
   } = useITSM();
 
   const empBrand = getPortalBranding('employees');
@@ -108,18 +111,32 @@ export const EmployeeLoginPage: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>All Portals</span>
         </Link>
-        <div className="flex items-center gap-2 min-w-0">
-          {empBrand.logoDataUrl && (
+        <div className="flex items-center gap-2.5 min-w-0">
+          {empBrand.logoDataUrl ? (
             <img
               src={empBrand.logoDataUrl}
               alt={`${empBrand.portalName} logo`}
               referrerPolicy="no-referrer"
               className="h-5 w-auto object-contain shrink-0"
             />
+          ) : (
+            <img
+              src={theme === 'dark' ? BRAND_ASSETS.logoHorizontalLightTextSvg : BRAND_ASSETS.logoHorizontalDarkTextSvg}
+              alt="SCRIBBLE-IT"
+              className="h-5 w-auto object-contain shrink-0"
+            />
           )}
           <span className="text-[10px] text-sky-400 font-bold uppercase tracking-wider truncate">
             {empBrand.portalName} · {empBrand.subtitle}
           </span>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-1.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 shrink-0"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
+          </button>
         </div>
       </div>
 
