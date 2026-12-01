@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { chatService, driveService } from '../../services/workspaceService';
 import { aiService, type ChangeAssessResponse } from '../../services/aiService';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface ChangeModuleProps {
   onOpenCreate?: () => void;
@@ -172,59 +173,59 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
   const isQuorumReached = approvedVotes === totalVotes && totalVotes > 0;
 
   return (
-    <div className="space-y-4 font-mono text-xs w-full">
+    <FadeInView className="space-y-4 font-sans text-xs w-full">
       {/* Enterprise SaaS KPI Banner */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-neutral-900/40 p-3 border border-neutral-800 text-[11px]">
-        <div className="space-y-0.5 border-r border-neutral-800 pr-2">
-          <div className="text-neutral-500 uppercase text-[10px]">ACTIVE RFC PIPELINE</div>
-          <div className="text-sm font-bold text-neutral-100 tabular-nums">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold">Active RFC Pipeline</div>
+          <div className="text-base font-bold text-neutral-100 tabular-nums">
             {changes.filter(c => c.status !== 'completed' && c.status !== 'cancelled').length.toString().padStart(2, '0')} RFCs
           </div>
-          <div className="text-[10px] text-neutral-400">Total registered: {changes.length}</div>
+          <div className="text-[11px] text-neutral-400">Total registered: {changes.length}</div>
         </div>
 
-        <div className="space-y-0.5 border-r border-neutral-800 pr-2">
-          <div className="text-neutral-500 uppercase text-[10px]">PENDING CAB QUORUM</div>
-          <div className="text-sm font-bold text-amber-400 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold">Pending CAB Quorum</div>
+          <div className="text-base font-bold text-amber-400 tabular-nums">
             {changes.filter(c => c.status === 'cab_review').length.toString().padStart(2, '0')}
           </div>
-          <div className="text-[10px] text-amber-500/80">Awaiting multi-stakeholder sign-off</div>
+          <div className="text-[11px] text-amber-500/80">Awaiting multi-stakeholder sign-off</div>
         </div>
 
-        <div className="space-y-0.5 border-r border-neutral-800 pr-2">
-          <div className="text-neutral-500 uppercase text-[10px]">EMERGENCY OUTAGE RFCS</div>
-          <div className="text-sm font-bold text-rose-500 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold">Emergency Outage RFCs</div>
+          <div className="text-base font-bold text-rose-500 tabular-nums">
             {changes.filter(c => c.type === 'emergency' && c.status !== 'completed').length.toString().padStart(2, '0')}
           </div>
-          <div className="text-[10px] text-rose-400">Expedited CAB Review Active</div>
+          <div className="text-[11px] text-rose-400">Expedited CAB Review Active</div>
         </div>
 
-        <div className="space-y-0.5">
-          <div className="text-neutral-500 uppercase text-[10px]">COMPLETED CHANGES</div>
-          <div className="text-sm font-bold text-emerald-400 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold">Completed Changes</div>
+          <div className="text-base font-bold text-emerald-400 tabular-nums">
             {changes.length === 0 ? '—' : `${Math.round((changes.filter(c => c.status === 'completed').length / changes.length) * 100)}%`}
           </div>
-          <div className="text-[10px] text-neutral-400">{changes.filter(c => c.status === 'completed').length} of {changes.length} completed</div>
+          <div className="text-[11px] text-neutral-400">{changes.filter(c => c.status === 'completed').length} of {changes.length} completed</div>
         </div>
       </div>
 
       {/* Header & Global Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3.5">
         <div className="space-y-0.5">
-          <div className="text-neutral-500 flex items-center gap-2 text-[10px]">
-            <span>NJURE TECH</span>
+          <div className="text-neutral-500 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider">
+            <span>{activeTenant.name}</span>
             <span aria-hidden="true">·</span>
-            <span>CHANGE MANAGEMENT (CAB)</span>
+            <span className="text-sky-400">Change Management (CAB)</span>
             <span aria-hidden="true">·</span>
-            <span className="text-neutral-400">TABLE: change_request</span>
+            <span className="text-neutral-400 font-mono-strict">change_request</span>
           </div>
-          <h1 className="text-lg font-bold text-neutral-100 flex items-center gap-2">
-            <span>CHANGES (RFC)</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">({filteredChanges.length} Records)</span>
+          <h1 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2.5 tracking-tight">
+            <span>Changes (RFC)</span>
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">({filteredChanges.length} Records)</span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleExportCSV}
             className="px-3 py-1.5 border border-neutral-700 bg-neutral-900 text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors flex items-center gap-1.5 text-xs"
@@ -258,14 +259,14 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
       </div>
 
       {actionNotice && (
-        <div className="p-2.5 border border-emerald-800 bg-emerald-950/30 text-emerald-300 flex items-center gap-2 text-xs">
+        <div className="p-3 rounded-xl border border-emerald-800 bg-emerald-950/30 text-emerald-300 flex items-center gap-2 text-xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{actionNotice}</span>
         </div>
       )}
 
-      {/* ServiceNow Breadcrumb Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-900/60 p-2.5 border border-neutral-800">
+      {/* Breadcrumb Filter Bar */}
+      <div className="enterprise-card flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex items-center gap-2 text-neutral-400 text-xs">
           <span className="text-neutral-200 font-bold">All</span>
           <span>&gt;</span>
@@ -329,7 +330,7 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
       {/* Main 3-Pane View */}
       <div className="flex flex-col lg:flex-row gap-4 items-start w-full">
         {/* Left Column: RFC Record List */}
-        <div className="w-full lg:w-80 shrink-0 border border-neutral-800 bg-neutral-950 divide-y divide-neutral-800/80 max-h-[820px] overflow-y-auto">
+        <div className="w-full lg:w-80 shrink-0 enterprise-card divide-y divide-neutral-800/80 max-h-[820px] overflow-y-auto">
           <div className="p-2.5 bg-neutral-900/60 text-neutral-400 flex items-center justify-between text-[11px] border-b border-neutral-800">
             <span className="font-bold">CHANGE REQUEST PIPELINE</span>
             <span>{filteredChanges.length} Rows</span>
@@ -378,9 +379,9 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
           })}
         </div>
 
-        {/* Center: ServiceNow Change Form & CAB Board */}
+        {/* Center: Change Form & CAB Board */}
         {selectedChange ? (
-          <div className="flex-1 min-w-0 border border-neutral-800 bg-neutral-950 p-6 space-y-6">
+          <div className="flex-1 min-w-0 enterprise-card p-6 space-y-6">
             {/* Top Form Status & State Control */}
             <div className="space-y-3 border-b border-neutral-800 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -427,8 +428,8 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
             </div>
 
             {/* Change Governance Risk & Schedule Matrix */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 border border-neutral-800 bg-neutral-900/30 text-xs">
-              <div className="space-y-1 border-r border-neutral-800 pr-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 enterprise-subsurface text-xs">
+              <div className="space-y-1 sm:border-r border-neutral-800 pr-2">
                 <div className="text-neutral-500 flex items-center gap-1.5 text-[10px]">
                   <Calendar className="w-3.5 h-3.5 text-neutral-400" />
                   <span>WINDOW START (UTC)</span>
@@ -438,7 +439,7 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
                 </div>
               </div>
 
-              <div className="space-y-1 border-r border-neutral-800 pr-2">
+              <div className="space-y-1 sm:border-r border-neutral-800 pr-2">
                 <div className="text-neutral-500 flex items-center gap-1.5 text-[10px]">
                   <Clock className="w-3.5 h-3.5 text-neutral-400" />
                   <span>WINDOW END (UTC)</span>
@@ -456,9 +457,9 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
               </div>
             </div>
 
-            {/* ServiceNow Detailed Procedure Plans */}
+            {/* Detailed Procedure Plans */}
             <div className="space-y-4 text-xs">
-              <div className="p-4 border border-neutral-800 bg-neutral-900/30 space-y-1.5">
+              <div className="p-4 enterprise-subsurface space-y-1.5">
                 <div className="text-neutral-400 font-bold uppercase flex items-center gap-2 text-[11px]">
                   <FileCode className="w-4 h-4 text-neutral-400" />
                   <span>Execution & Implementation Steps</span>
@@ -468,7 +469,7 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
                 </p>
               </div>
 
-              <div className="p-4 border border-neutral-800 bg-neutral-900/30 space-y-1.5">
+              <div className="p-4 enterprise-subsurface space-y-1.5">
                 <div className="text-neutral-400 font-bold uppercase flex items-center gap-2 text-[11px]">
                   <AlertTriangle className="w-4 h-4 text-rose-400" />
                   <span>Backout / Rollback Contingency Plan</span>
@@ -478,7 +479,7 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
                 </p>
               </div>
 
-              <div className="p-4 border border-neutral-800 bg-neutral-900/30 space-y-1.5">
+              <div className="p-4 enterprise-subsurface space-y-1.5">
                 <div className="text-neutral-400 font-bold uppercase flex items-center gap-2 text-[11px]">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <span>Post-Change Validation & Test Criteria</span>
@@ -705,7 +706,7 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
             </div>
           </div>
         ) : (
-          <div className="flex-1 min-w-0 border border-neutral-800 bg-neutral-950 p-10 text-center space-y-3 text-neutral-500">
+          <div className="flex-1 min-w-0 enterprise-card p-10 text-center space-y-3 text-neutral-500">
             <div>No change requests recorded yet.</div>
             <button
               onClick={() => onOpenCreate ? onOpenCreate() : navigate('/changes/new')}
@@ -728,6 +729,6 @@ export const ChangeModule: React.FC<ChangeModuleProps> = ({ onOpenCreate }) => {
           />
         )}
       </div>
-    </div>
+    </FadeInView>
   );
 };

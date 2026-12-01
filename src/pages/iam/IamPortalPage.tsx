@@ -6,6 +6,7 @@ import {
   Shield, UserPlus, Building2, KeyRound, Trash2, Power, Check, Lock,
   ChevronLeft, ChevronRight, Phone, Laptop, Copy, ShieldCheck, ShieldAlert, Ban, Clock
 } from 'lucide-react';
+import { AnimatedPanel, FadeInView } from '../../components/common/MotionPrimitives';
 
 const ALL_SCOPES: { id: IamPermissionScope; label: string }[] = [
   { id: 'incidents:read', label: 'Incidents Read' },
@@ -266,7 +267,7 @@ export const IamPortalPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <FadeInView className="space-y-6 font-sans text-xs">
       {/* Customized IAM Portal Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div className="flex items-center gap-3.5">
@@ -324,28 +325,28 @@ export const IamPortalPage: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-neutral-800 border border-neutral-800">
-        <div className="p-3.5 sm:p-4 bg-neutral-950">
-          <div className="text-[11px] text-neutral-500 uppercase">Provisioned IDs</div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums">{authAccounts.length}</div>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="enterprise-card p-4">
+          <div className="text-[11px] text-neutral-500 uppercase font-medium">Provisioned IDs</div>
+          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums font-mono-strict">{authAccounts.length}</div>
         </div>
-        <div className="p-3.5 sm:p-4 bg-neutral-950">
-          <div className="text-[11px] text-neutral-500 uppercase">Active Access</div>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-400 mt-1 tabular-nums">
+        <div className="enterprise-card p-4">
+          <div className="text-[11px] text-neutral-500 uppercase font-medium">Active Access</div>
+          <div className="text-xl sm:text-2xl font-bold text-emerald-400 mt-1 tabular-nums font-mono-strict">
             {authAccounts.filter(a => a.status !== 'suspended').length}
           </div>
         </div>
-        <div className="p-3.5 sm:p-4 bg-neutral-950">
-          <div className="text-[11px] text-neutral-500 uppercase">Company IDs Mapped</div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums">{companyGroups.length}</div>
+        <div className="enterprise-card p-4">
+          <div className="text-[11px] text-neutral-500 uppercase font-medium">Company IDs Mapped</div>
+          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums font-mono-strict">{companyGroups.length}</div>
         </div>
-        <div className="p-3.5 sm:p-4 bg-neutral-950">
-          <div className="text-[11px] text-neutral-500 uppercase">Access Policies</div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums">{iamPolicies.length}</div>
+        <div className="enterprise-card p-4">
+          <div className="text-[11px] text-neutral-500 uppercase font-medium">Access Policies</div>
+          <div className="text-xl sm:text-2xl font-bold text-neutral-100 mt-1 tabular-nums font-mono-strict">{iamPolicies.length}</div>
         </div>
-        <div className="p-3.5 sm:p-4 bg-neutral-950 col-span-2 md:col-span-1">
-          <div className="text-[11px] text-neutral-500 uppercase">Active Codes / Devices</div>
-          <div className="text-xl sm:text-2xl font-bold text-amber-400 mt-1 tabular-nums">
+        <div className="enterprise-card p-4 col-span-2 md:col-span-1">
+          <div className="text-[11px] text-neutral-500 uppercase font-medium">Active Codes / Devices</div>
+          <div className="text-xl sm:text-2xl font-bold text-amber-400 mt-1 tabular-nums font-mono-strict">
             {activeCodeCount} <span className="text-neutral-600 font-normal">/</span>{' '}
             <span className="text-emerald-400">{activeDeviceCount}</span>
           </div>
@@ -353,7 +354,7 @@ export const IamPortalPage: React.FC = () => {
       </div>
 
       {/* Section Navigation Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-neutral-800 pb-2">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-neutral-800 pb-2.5">
         {[
           { id: 'identities', label: 'Identities & Role Assignment' },
           { id: 'devices', label: `Device Trust & SSO Codes (${activeCodeCount})` },
@@ -363,10 +364,10 @@ export const IamPortalPage: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as typeof activeTab)}
-            className={`min-h-[38px] px-3.5 sm:px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[38px] px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               activeTab === tab.id
-                ? 'bg-neutral-800 text-white'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
+                ? 'bg-sky-500/15 text-sky-300 border border-sky-500/40'
+                : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50 border border-transparent'
             }`}
           >
             {tab.label}
@@ -374,6 +375,7 @@ export const IamPortalPage: React.FC = () => {
         ))}
       </div>
 
+      <AnimatedPanel panelKey={activeTab}>
       {/* TAB 1: IDENTITIES */}
       {activeTab === 'identities' && (
         <div className="space-y-5">
@@ -1357,6 +1359,7 @@ export const IamPortalPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+      </AnimatedPanel>
+    </FadeInView>
   );
 };

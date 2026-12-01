@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { UserCheck, ArrowLeft, LogIn, Sun, Moon } from 'lucide-react';
 import { BRAND_ASSETS } from '../../assets/brandAssets';
+import { FadeInView } from '../../components/common/MotionPrimitives';
 
 export const EndUserLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export const EndUserLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 dot-matrix-bg font-mono text-xs flex flex-col justify-between p-4 sm:p-6 overflow-x-clip">
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 dot-matrix-bg font-sans text-xs flex flex-col justify-between p-4 sm:p-6 overflow-x-clip">
       <div className="max-w-md w-full mx-auto flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3.5 sm:pb-4">
         <Link to="/login" className="min-h-[36px] text-neutral-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -69,15 +70,15 @@ export const EndUserLoginPage: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="p-1.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 shrink-0"
+            className="p-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 shrink-0"
           >
             {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
           </button>
         </div>
       </div>
 
-      <div className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">
-        <div className="border border-neutral-800 bg-neutral-950 p-5 sm:p-8 space-y-5 sm:space-y-6">
+      <FadeInView className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">
+        <div className="enterprise-card p-5 sm:p-8 space-y-5 sm:space-y-6">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5 text-emerald-400">
               {endUserBrand.logoDataUrl ? (
@@ -95,20 +96,20 @@ export const EndUserLoginPage: React.FC = () => {
               </span>
             </div>
             <h1 className="text-xl font-bold text-neutral-100">Self-Service Portal Login</h1>
-            <p className="text-neutral-400">
+            <p className="text-neutral-400 leading-relaxed">
               {endUserBrand.subtitle || 'Normal sign-in for end users to request catalogue items, report issues, and view ticket progress.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 border border-neutral-800">
+          <div className="grid grid-cols-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-0.5 gap-0.5">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setError('');
               }}
-              className={`py-2 font-bold uppercase text-[11px] ${
-                mode === 'login' ? 'bg-neutral-800 text-white' : 'bg-neutral-950 text-neutral-500 hover:text-neutral-300'
+              className={`py-2 rounded-md font-semibold uppercase text-[11px] transition-colors ${
+                mode === 'login' ? 'bg-neutral-800 text-white' : 'text-neutral-500 hover:text-neutral-300'
               }`}
             >
               Sign In
@@ -119,8 +120,8 @@ export const EndUserLoginPage: React.FC = () => {
                 setMode('register');
                 setError('');
               }}
-              className={`py-2 font-bold uppercase text-[11px] ${
-                mode === 'register' ? 'bg-neutral-800 text-white' : 'bg-neutral-950 text-neutral-500 hover:text-neutral-300'
+              className={`py-2 rounded-md font-semibold uppercase text-[11px] transition-colors ${
+                mode === 'register' ? 'bg-neutral-800 text-white' : 'text-neutral-500 hover:text-neutral-300'
               }`}
             >
               Create Account
@@ -128,7 +129,7 @@ export const EndUserLoginPage: React.FC = () => {
           </div>
 
           {error && (
-            <div className="p-3 border border-rose-800 bg-rose-950/40 text-rose-300 text-[11px]">
+            <div className="p-3 rounded-lg border border-rose-800 bg-rose-950/40 text-rose-300 text-[11px]">
               {error}
             </div>
           )}
@@ -184,7 +185,7 @@ export const EndUserLoginPage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center gap-2 uppercase tracking-wider"
+              className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-center gap-2 uppercase tracking-wider transition-colors"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{mode === 'register' ? 'Create End-User Account' : 'Sign In to Self-Service Portal'}</span>
@@ -198,14 +199,14 @@ export const EndUserLoginPage: React.FC = () => {
                 loginAsTestAccount('end_user');
                 navigate('/portal');
               }}
-              className="w-full py-2 border border-emerald-700/80 bg-emerald-950/30 hover:bg-emerald-900/50 text-emerald-300 font-bold uppercase tracking-wider"
+              className="w-full py-2 rounded-lg border border-emerald-700/80 bg-emerald-950/30 hover:bg-emerald-900/50 text-emerald-300 font-semibold uppercase tracking-wider transition-colors"
             >
               Test Login (End User · user@njuretech.io)
             </button>
             <button
               type="button"
               onClick={handleGooglePortal}
-              className="w-full py-2 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-bold"
+              className="w-full py-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-semibold transition-colors"
             >
               Sign in with Google
             </button>
@@ -217,7 +218,7 @@ export const EndUserLoginPage: React.FC = () => {
             <Link to="/login/admin" className="hover:text-neutral-300">Super Admin &rarr;</Link>
           </div>
         </div>
-      </div>
+      </FadeInView>
 
       <div className="max-w-md w-full mx-auto text-center text-[10px] text-neutral-500">
         {endUserBrand.portalName} · Powered by Scribble IT · Njure Tech

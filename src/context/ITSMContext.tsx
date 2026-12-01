@@ -2433,7 +2433,11 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setIncidentCsat = (id: string, score: number) => {
     setAllIncidents(prev => prev.map(inc => (inc.id === id ? { ...inc, csatScore: score } : inc)));
+    if (isBackendApiConfigured() && getAccessToken()) {
+      itsmApi.updateIncident(id, { csat_score: score }).catch(() => undefined);
+    }
     recordAudit('Incidents', 'CSAT_RATED', id, `CSAT score ${score}/5 recorded`);
+    showToast({ variant: 'success', title: `Feedback Recorded (${score}/5)`, description: `Thank you for rating ticket ${id}.` });
   };
 
   const simulateEmailToTicket = (fromEmail: string, subject: string, body: string): Incident => {
@@ -2946,6 +2950,15 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (recordType === 'incident') {
       setAllIncidents(prev => prev.map(inc => inc.id === recordId ? { ...inc, updatedAt: now, activityLog: [entry, ...inc.activityLog] } : inc));
+      if (isBackendApiConfigured() && getAccessToken()) {
+        itsmApi
+          .addIncidentActivity(recordId, {
+            activity_type: type,
+            action: entry.action,
+            note,
+          })
+          .catch(() => undefined);
+      }
     } else {
       setAllChanges(prev => prev.map(chg => chg.id === recordId ? { ...chg, updatedAt: now, activityLog: [entry, ...(chg.activityLog || [])] } : chg));
     }

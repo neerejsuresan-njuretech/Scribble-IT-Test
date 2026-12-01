@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { ShieldAlert, ArrowLeft, Lock, Sun, Moon } from 'lucide-react';
 import { BRAND_ASSETS } from '../../assets/brandAssets';
+import { FadeInView } from '../../components/common/MotionPrimitives';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -51,7 +52,7 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 dot-matrix-bg font-mono text-xs flex flex-col justify-between p-4 sm:p-6 overflow-x-clip">
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 dot-matrix-bg font-sans text-xs flex flex-col justify-between p-4 sm:p-6 overflow-x-clip">
       <div className="max-w-md w-full mx-auto flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3.5 sm:pb-4">
         <Link to="/login" className="min-h-[36px] text-neutral-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -63,41 +64,41 @@ export const AdminLoginPage: React.FC = () => {
             alt="SCRIBBLE-IT"
             className="h-5 w-auto object-contain shrink-0"
           />
-          <span className="text-[10px] text-rose-500 font-bold uppercase tracking-wider">SUPER ADMIN</span>
+          <span className="text-[10px] text-rose-400 font-bold uppercase tracking-wider">SUPER ADMIN</span>
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="p-1.5 rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300"
+            className="p-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300"
           >
             {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
           </button>
         </div>
       </div>
 
-      <div className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">
-        <div className="border border-neutral-800 bg-neutral-950 p-5 sm:p-8 space-y-5 sm:space-y-6">
+      <FadeInView className="max-w-md w-full mx-auto my-auto py-6 sm:py-8">
+        <div className="enterprise-card p-5 sm:p-8 space-y-5 sm:space-y-6">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-rose-500">
+            <div className="flex items-center gap-2 text-rose-400">
               <ShieldAlert className="w-5 h-5" />
               <span className="text-[11px] font-bold uppercase tracking-widest">NJURE TECH · SCRIBBLE IT</span>
             </div>
             <h1 className="text-xl font-bold text-neutral-100">Super Admin Login</h1>
-            <p className="text-neutral-400">
+            <p className="text-neutral-400 leading-relaxed">
               Required for Tenant Directory, Module Controls, Database Sync, and Root Governance.
             </p>
           </div>
 
           {/* Mode Switch */}
-          <div className="grid grid-cols-2 border border-neutral-800">
+          <div className="grid grid-cols-2 rounded-lg border border-neutral-800 bg-neutral-950/60 p-0.5 gap-0.5">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setError('');
               }}
-              className={`py-2 font-bold uppercase text-[11px] ${
-                mode === 'login' ? 'bg-neutral-800 text-white' : 'bg-neutral-950 text-neutral-500 hover:text-neutral-300'
+              className={`py-2 rounded-md font-semibold uppercase text-[11px] transition-colors ${
+                mode === 'login' ? 'bg-neutral-800 text-white' : 'text-neutral-500 hover:text-neutral-300'
               }`}
             >
               Sign In
@@ -108,8 +109,8 @@ export const AdminLoginPage: React.FC = () => {
                 setMode('register');
                 setError('');
               }}
-              className={`py-2 font-bold uppercase text-[11px] ${
-                mode === 'register' ? 'bg-neutral-800 text-white' : 'bg-neutral-950 text-neutral-500 hover:text-neutral-300'
+              className={`py-2 rounded-md font-semibold uppercase text-[11px] transition-colors ${
+                mode === 'register' ? 'bg-neutral-800 text-white' : 'text-neutral-500 hover:text-neutral-300'
               }`}
             >
               Initialize Admin
@@ -117,7 +118,7 @@ export const AdminLoginPage: React.FC = () => {
           </div>
 
           {error && (
-            <div className="p-3 border border-rose-800 bg-rose-950/40 text-rose-300 text-[11px]">
+            <div className="p-3 rounded-lg border border-rose-800 bg-rose-950/40 text-rose-300 text-[11px]">
               {error}
             </div>
           )}
@@ -162,7 +163,7 @@ export const AdminLoginPage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center justify-center gap-2 uppercase tracking-wider"
+              className="w-full py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold flex items-center justify-center gap-2 uppercase tracking-wider transition-colors"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>{mode === 'register' ? 'Create Super Admin & Enter' : 'Authenticate Super Admin'}</span>
@@ -176,14 +177,14 @@ export const AdminLoginPage: React.FC = () => {
                 loginAsTestAccount('super_admin');
                 navigate('/watchtower');
               }}
-              className="w-full py-2 border border-rose-700/80 bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 font-bold flex items-center justify-center gap-2 uppercase tracking-wider"
+              className="w-full py-2 rounded-lg border border-rose-700/80 bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 font-semibold flex items-center justify-center gap-2 uppercase tracking-wider transition-colors"
             >
               <span>Test Login (Super Admin · admin@njuretech.io)</span>
             </button>
             <button
               type="button"
               onClick={handleGoogleAdmin}
-              className="w-full py-2 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-bold flex items-center justify-center gap-2"
+              className="w-full py-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-semibold flex items-center justify-center gap-2 transition-colors"
             >
               <span>Sign in with Google Workspace Admin</span>
             </button>
@@ -194,9 +195,9 @@ export const AdminLoginPage: React.FC = () => {
             <Link to="/login/portal" className="hover:text-neutral-300">Self-Service Login &rarr;</Link>
           </div>
         </div>
-      </div>
+      </FadeInView>
 
-      <div className="max-w-md w-full mx-auto text-center text-[10px] text-neutral-600">
+      <div className="max-w-md w-full mx-auto text-center text-[10px] text-neutral-600 tabular-nums">
         {existingAdmins.length} Super Admin profile(s) registered in local workspace
       </div>
     </div>

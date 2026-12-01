@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { useITSM } from '../../context/ITSMContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { canAccessNavId, getGlobalSearchPermissions } from '../../config/navigationAccess';
 import { getAccessToken, isBackendApiConfigured, itsmApi } from '../../services/api';
 import { Search, X, AlertTriangle, Package, Server, ShieldCheck, BookOpen, ArrowRight, Lock } from 'lucide-react';
+import { ENTERPRISE_EASE } from './MotionPrimitives';
 
 interface SearchResultItem {
   id: string;
@@ -37,6 +39,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     assets,
     problems,
     changes,
+    kbArticles,
     isModuleEnabled,
     hasPermission,
   } = useITSM();
@@ -54,6 +57,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [remoteResults, setRemoteResults] = useState<SearchResultItem[] | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -61,8 +65,19 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
         setIsOpen(false);
       }
     };
+    const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setIsOpen(true);
+      }
+    };
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleShortcut);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleShortcut);
+    };
   }, []);
 
   // Query backend RBAC-enforced /api/v1/search when FastAPI session is active
@@ -84,7 +99,10 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
               title: hit.title,
               subtitle: hit.subtitle,
               status: hit.status,
-              path: hit.path,
+              path:
+                role === 'customer' && (hit.group === 'Incidents' || hit.group === 'Tickets & Requests')
+                  ? `/portal?tab=requests&record=${encodeURIComponent(hit.ref || hit.id)}`
+                  : hit.path,
             }))
           );
         }
@@ -97,7 +115,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, role]);
 
   // Access-controlled record sets derived strictly from shared navigationAccess.ts rules
   const accessibleData = useMemo(() => {
@@ -132,11 +150,17 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
         : assets
       : [];
 
+    const kbPool = isModuleEnabled('knowledge')
+      ? isCustomer
+        ? kbArticles.filter(k => k.visibility === 'public')
+        : kbArticles
+      : [];
+
     const prbPool = searchPerms.canSearchProblems ? problems : [];
     const chgPool = searchPerms.canSearchChanges ? changes : [];
 
-    return { incPool, reqPool, assetPool, prbPool, chgPool, isCustomer };
-  }, [rbacContext, currentUser, incidents, requests, assets, problems, changes]);
+    return { incPool, reqPool, assetPool, prbPool, chgPool, kbPool, isCustomer };
+  }, [rbacContext, currentUser, incidents, requests, assets, problems, changes, kbArticles, isModuleEnabled]);
 
   const localResults = useMemo<SearchResultItem[]>(() => {
     const q = query.trim().toLowerCase();
@@ -153,7 +177,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           title: inc.title,
           subtitle: `${inc.priority} · ${inc.category} · ${inc.assignee}`,
           status: inc.status,
-          path: accessibleData.isCustomer ? '/portal' : '/incidents',
+          path: accessibleData.isCustomer ? `/portal?tab=requests&record=${encodeURIComponent(inc.id)}` : '/incidents',
         });
       }
     });
@@ -167,7 +191,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           title: req.catalogItemName,
           subtitle: `${req.department} · Stage ${req.currentStage}/4`,
           status: req.status,
-          path: accessibleData.isCustomer ? '/portal' : '/requests',
+          path: accessibleData.isCustomer ? `/portal?tab=requests&record=${encodeURIComponent(req.id)}` : '/requests',
         });
       }
     });
@@ -181,7 +205,21 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           title: ast.name,
           subtitle: `${ast.type} · SN: ${ast.serialNumber}${ast.assignedTo ? ` · ${ast.assignedTo}` : ''}`,
           status: ast.status,
-          path: accessibleData.isCustomer ? '/portal' : '/assets',
+          path: accessibleData.isCustomer ? '/portal?tab=profile' : '/assets',
+        });
+      }
+    });
+
+    accessibleData.kbPool.forEach(kb => {
+      const hay = `${kb.id} ${kb.title} ${kb.category} ${kb.content} ${kb.tags.join(' ')}`.toLowerCase();
+      if (hay.includes(q)) {
+        matches.push({
+          id: kb.id,
+          group: 'Knowledge Base',
+          title: kb.title,
+          subtitle: `${kb.category} · ${kb.views} views`,
+          status: kb.visibility,
+          path: accessibleData.isCustomer ? `/portal?tab=knowledge&kb=${encodeURIComponent(kb.id)}` : '/knowledge',
         });
       }
     });
@@ -276,7 +314,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       case 'Assets (CMDB)':
         return <Server className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
       case 'Knowledge Base':
-        return <BookOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />;
+        return <BookOpen className="w-3.5 h-3.5 text-cyan-400 shrink-0" />;
       default:
         return <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
     }
@@ -298,8 +336,9 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       className={isMobileOverlay ? 'w-full relative' : 'hidden lg:block flex-1 max-w-md xl:max-w-lg mx-2 relative min-w-0'}
     >
       <form onSubmit={handleSubmit} className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
+        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
         <input
+          ref={inputRef}
           type="text"
           autoFocus={isMobileOverlay}
           value={query}
@@ -316,14 +355,14 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           }}
           placeholder={
             role === 'customer'
-              ? 'Search my tickets, requests & assigned devices...'
+              ? 'Search my tickets, requests, knowledge & devices...'
               : 'Search incidents, assets, tickets, CIs, workflows...'
           }
-          className={`w-full bg-neutral-900/90 border border-neutral-800 text-neutral-200 pl-8 pr-9 text-xs focus:border-neutral-600 focus:outline-none placeholder:text-neutral-500 ${
-            isMobileOverlay ? 'py-2.5 min-h-[44px]' : 'py-2'
+          className={`w-full rounded-lg bg-neutral-900/90 border border-neutral-800 text-neutral-200 pl-8 pr-16 text-xs focus:border-sky-500/60 focus:outline-none placeholder:text-neutral-500 transition-colors ${
+            isMobileOverlay ? 'py-2.5 min-h-[44px]' : 'py-1.5 min-h-[34px]'
           }`}
         />
-        {query && (
+        {query ? (
           <button
             type="button"
             onClick={() => setQuery('')}
@@ -332,70 +371,84 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           >
             <X className="w-3.5 h-3.5" />
           </button>
+        ) : (
+          !isMobileOverlay && (
+            <kbd className="hidden xl:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono-strict text-neutral-500 border border-neutral-800 bg-neutral-950 rounded">
+              ⌘K
+            </kbd>
+          )
         )}
       </form>
 
-      {isOpen && query.trim().length > 0 && (
-        <div className="absolute left-0 right-0 mt-1 bg-neutral-950 border border-neutral-800 shadow-2xl z-50 max-h-[26rem] overflow-y-auto font-mono text-xs">
-          {/* Access Scope Header */}
-          <div className="px-3 py-2 border-b border-neutral-800 bg-neutral-900/60 flex items-center justify-between text-[10px] text-neutral-400">
-            <span className="flex items-center gap-1.5">
-              <Lock className="w-3 h-3 text-neutral-500" />
-              <span>
-                {accessibleData.isCustomer
-                  ? `Access Scope: My Records Only (${currentUser.email})`
-                  : `Tenant Scope: ${activeTenant.name} (${role.toUpperCase()})`}
+      <AnimatePresence>
+        {isOpen && query.trim().length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.99 }}
+            transition={{ duration: 0.15, ease: ENTERPRISE_EASE }}
+            className="absolute left-0 right-0 mt-1.5 rounded-xl bg-neutral-950 border border-neutral-800 shadow-2xl z-50 max-h-[26rem] overflow-y-auto text-xs"
+          >
+            {/* Access Scope Header */}
+            <div className="px-3.5 py-2 border-b border-neutral-800 bg-neutral-900/60 flex items-center justify-between text-[10px] text-neutral-400">
+              <span className="flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-sky-400" />
+                <span>
+                  {accessibleData.isCustomer
+                    ? `Access Scope: My Records & Public KB (${currentUser.email})`
+                    : `Tenant Scope: ${activeTenant.name} (${role.toUpperCase()})`}
+                </span>
               </span>
-            </span>
-            <span className="tabular-nums text-neutral-500">{results.length} matches</span>
-          </div>
-
-          {results.length === 0 ? (
-            <div className="p-5 text-center space-y-1">
-              <div className="text-neutral-300 font-bold">No Accessible Records Found</div>
-              <div className="text-[11px] text-neutral-500">
-                No matching incidents, tickets, or assets under your current access permissions.
-              </div>
+              <span className="tabular-nums text-neutral-500">{results.length} matches</span>
             </div>
-          ) : (
-            <div className="divide-y divide-neutral-900">
-              {groups.map(groupName => {
-                const groupItems = results.filter(r => r.group === groupName);
-                if (groupItems.length === 0) return null;
-                return (
-                  <div key={groupName} className="py-1">
-                    <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                      {groupName}
-                    </div>
-                    {groupItems.map(item => (
-                      <button
-                        key={`${groupName}-${item.id}`}
-                        type="button"
-                        onClick={() => handleSelectResult(item)}
-                        className="w-full text-left px-3 py-2 hover:bg-neutral-900/90 transition-colors flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <div className="mt-0.5">{renderGroupIcon(item.group)}</div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 text-neutral-100 font-bold truncate">
-                              <span className="tabular-nums text-rose-400 shrink-0">{item.id}</span>
-                              <span className="truncate">{item.title}</span>
-                            </div>
-                            <div className="text-[11px] text-neutral-500 truncate mt-0.5">
-                              {item.subtitle} · {item.status.toUpperCase()}
+
+            {results.length === 0 ? (
+              <div className="p-5 text-center space-y-1">
+                <div className="text-neutral-300 font-semibold">No Accessible Records Found</div>
+                <div className="text-[11px] text-neutral-500">
+                  No matching records found under your current access permissions.
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-neutral-900">
+                {groups.map(groupName => {
+                  const groupItems = results.filter(r => r.group === groupName);
+                  if (groupItems.length === 0) return null;
+                  return (
+                    <div key={groupName} className="py-1">
+                      <div className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                        {groupName}
+                      </div>
+                      {groupItems.map(item => (
+                        <button
+                          key={`${groupName}-${item.id}`}
+                          type="button"
+                          onClick={() => handleSelectResult(item)}
+                          className="w-full text-left px-3.5 py-2 hover:bg-neutral-900/90 transition-colors flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="mt-0.5">{renderGroupIcon(item.group)}</div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 text-neutral-100 font-semibold truncate">
+                                <span className="tabular-nums font-mono-strict text-sky-400 shrink-0">{item.id}</span>
+                                <span className="truncate">{item.title}</span>
+                              </div>
+                              <div className="text-[11px] text-neutral-500 truncate mt-0.5">
+                                {item.subtitle} · {item.status.toUpperCase()}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <ArrowRight className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                          <ArrowRight className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

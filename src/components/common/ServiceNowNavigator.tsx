@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { useITSM } from '../../context/ITSMContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
@@ -8,6 +9,7 @@ import {
   NavModuleItem,
   NavSectionId,
 } from '../../config/navigationAccess';
+import { ENTERPRISE_EASE } from './MotionPrimitives';
 import {
   AlertTriangle,
   Package,
@@ -245,10 +247,10 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
                   src={tenantLogo}
                   alt={activeTenant.name}
                   referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded object-contain border border-neutral-800 bg-neutral-900 p-0.5 shrink-0"
+                  className="w-6 h-6 rounded-md object-contain border border-neutral-800 bg-neutral-900 p-0.5 shrink-0"
                 />
               ) : (
-                <div className="w-6 h-6 rounded border border-neutral-800 bg-neutral-900 flex items-center justify-center text-[10px] font-bold text-neutral-300 shrink-0">
+                <div className="w-6 h-6 rounded-md border border-neutral-800 bg-neutral-900 flex items-center justify-center text-[10px] font-bold text-sky-400 shrink-0">
                   {activeTenant.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -267,7 +269,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="lg:hidden min-h-[40px] min-w-[40px] -mr-1 rounded-md flex items-center justify-center text-neutral-400 hover:text-neutral-100 border border-neutral-800 bg-neutral-950 transition-colors"
+              className="lg:hidden min-h-[40px] min-w-[40px] -mr-1 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 border border-neutral-800 bg-neutral-950 transition-colors"
               aria-label="Close navigation sidebar"
             >
               <X className="w-4 h-4" />
@@ -283,7 +285,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
               onChange={e => setFilterText(e.target.value)}
               placeholder="Filter modules..."
               aria-label="Filter accessible modules"
-              className="w-full min-h-[40px] lg:min-h-[32px] rounded-md bg-neutral-900 border border-neutral-800 text-neutral-200 pl-8 pr-7 py-1.5 text-xs focus:border-neutral-600 focus:outline-none focus-visible:ring-1 focus-visible:ring-rose-500/60 placeholder:text-neutral-500 transition-colors"
+              className="w-full min-h-[40px] lg:min-h-[32px] rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200 pl-8 pr-7 py-1.5 text-xs focus:border-sky-500/60 focus:outline-none placeholder:text-neutral-500 transition-colors"
             />
             {filterText && (
               <button
@@ -323,7 +325,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
         </div>
 
         {/* Structured Role-Filtered Navigation Tree */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-3.5">
           {visibleSections.length === 0 ? (
             <div className="px-3 py-8 text-center space-y-2.5">
               <p className="text-xs text-neutral-400">
@@ -332,7 +334,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterText('')}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-800 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 transition-colors"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 transition-colors"
               >
                 Clear filter
               </button>
@@ -359,7 +361,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
                     type="button"
                     onClick={() => toggleSection(section.meta.id, expanded)}
                     aria-expanded={expanded}
-                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left transition-colors ${
+                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors ${
                       hasActiveChild && !expanded
                         ? 'text-neutral-100 bg-neutral-900/60'
                         : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/40'
@@ -382,71 +384,81 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
                     </div>
                   </button>
 
-                  {expanded && (
-                    <div className="mt-1 ml-2.5 pl-2 border-l border-neutral-800/80 space-y-0.5">
-                      {section.items.map(item => {
-                        const isActive = isNavItemActive(item, location.pathname);
-                        const isNewActive = Boolean(item.newPath) && location.pathname === item.newPath;
-                        const Icon = ICON_MAP[item.icon];
-                        const count = metricCounts[item.id] || 0;
-                        const allowCreate = canUseQuickCreate(item, rbacContext);
+                  <AnimatePresence initial={false}>
+                    {expanded && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.16, ease: ENTERPRISE_EASE }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-1 ml-2.5 pl-2 border-l border-neutral-800/80 space-y-0.5">
+                          {section.items.map(item => {
+                            const isActive = isNavItemActive(item, location.pathname);
+                            const isNewActive = Boolean(item.newPath) && location.pathname === item.newPath;
+                            const Icon = ICON_MAP[item.icon];
+                            const count = metricCounts[item.id] || 0;
+                            const allowCreate = canUseQuickCreate(item, rbacContext);
 
-                        return (
-                          <div
-                            key={item.id}
-                            className={`group flex items-center justify-between rounded-md transition-colors ${
-                              isActive
-                                ? 'bg-neutral-800/90 text-neutral-100 font-semibold'
-                                : 'text-neutral-400 hover:bg-neutral-900/80 hover:text-neutral-200'
-                            }`}
-                          >
-                            <Link
-                              to={item.path}
-                              onClick={onCloseMobile}
-                              aria-current={isActive ? 'page' : undefined}
-                              className="flex-1 min-h-[42px] lg:min-h-[32px] px-2.5 py-2 lg:py-1.5 flex items-center justify-between gap-2 min-w-0"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <Icon
-                                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                                    isActive
-                                      ? 'text-rose-400'
-                                      : 'text-neutral-500 group-hover:text-neutral-300'
-                                  }`}
-                                />
-                                <span className="truncate whitespace-nowrap">{item.label}</span>
-                              </div>
-                              {count > 0 && (
-                                <span
-                                  className={`text-[11px] tabular-nums shrink-0 ${
-                                    isActive ? 'text-neutral-200 font-semibold' : 'text-neutral-500'
-                                  }`}
-                                >
-                                  {count}
-                                </span>
-                              )}
-                            </Link>
-
-                            {item.newPath && allowCreate && (
-                              <Link
-                                to={item.newPath}
-                                onClick={onCloseMobile}
-                                title={`New ${item.label}`}
-                                aria-label={`Create new ${item.label}`}
-                                className={`min-h-[34px] min-w-[34px] lg:min-h-[24px] lg:min-w-[24px] mr-1 rounded flex items-center justify-center transition-colors shrink-0 ${
-                                  isNewActive
-                                    ? 'bg-rose-600 text-white'
-                                    : 'text-neutral-500 hover:text-neutral-100 hover:bg-neutral-800 opacity-80 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100'
+                            return (
+                              <div
+                                key={item.id}
+                                className={`group flex items-center justify-between rounded-lg transition-colors ${
+                                  isActive
+                                    ? 'bg-sky-500/12 text-neutral-100 font-semibold border border-sky-500/20'
+                                    : 'text-neutral-400 hover:bg-neutral-900/80 hover:text-neutral-200 border border-transparent'
                                 }`}
                               >
-                                <Plus className="w-3.5 h-3.5" />
-                              </Link>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                                <Link
+                                  to={item.path}
+                                  onClick={onCloseMobile}
+                                  aria-current={isActive ? 'page' : undefined}
+                                  className="flex-1 min-h-[42px] lg:min-h-[32px] px-2.5 py-2 lg:py-1.5 flex items-center justify-between gap-2 min-w-0"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <Icon
+                                      className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+                                        isActive
+                                          ? 'text-sky-400'
+                                          : 'text-neutral-500 group-hover:text-neutral-300'
+                                      }`}
+                                    />
+                                    <span className="truncate whitespace-nowrap">{item.label}</span>
+                                  </div>
+                                  {count > 0 && (
+                                    <span
+                                      className={`text-[11px] tabular-nums shrink-0 ${
+                                        isActive ? 'text-sky-400 font-semibold' : 'text-neutral-500'
+                                      }`}
+                                    >
+                                      {count}
+                                    </span>
+                                  )}
+                                </Link>
+
+                                {item.newPath && allowCreate && (
+                                  <Link
+                                    to={item.newPath}
+                                    onClick={onCloseMobile}
+                                    title={`New ${item.label}`}
+                                    aria-label={`Create new ${item.label}`}
+                                    className={`min-h-[34px] min-w-[34px] lg:min-h-[24px] lg:min-w-[24px] mr-1 rounded-md flex items-center justify-center transition-colors shrink-0 ${
+                                      isNewActive
+                                        ? 'bg-sky-600 text-white'
+                                        : 'text-neutral-500 hover:text-neutral-100 hover:bg-neutral-800 opacity-80 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100'
+                                    }`}
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                  </Link>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })
@@ -456,7 +468,7 @@ export const ServiceNowNavigator: React.FC<ServiceNowNavigatorProps> = ({
         {/* Quiet Corporate Access Context Footer */}
         <div className="px-3.5 py-2.5 border-t border-neutral-800/80 bg-neutral-950 flex items-center justify-between gap-2 text-[11px] text-neutral-500">
           <span className={`font-semibold truncate ${clearanceAccent}`}>{clearanceLabel}</span>
-          <span className="truncate tabular-nums font-mono text-[10px]">
+          <span className="truncate tabular-nums font-mono-strict text-[10px]">
             {activeTenant.companyCode || 'Njure Tech'}
           </span>
         </div>

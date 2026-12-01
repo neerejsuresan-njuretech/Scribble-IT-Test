@@ -38,6 +38,7 @@ import {
 import { useITSM } from '../../context/ITSMContext';
 import type { TelephonyProviderConfig, TelephonyProviderType } from '../../types/itsm';
 import { apiUrl, parseApiJson } from '../../utils/apiClient';
+import { FadeInView, AnimatedPanel } from '../common/MotionPrimitives';
 
 type TelephonyTab = 'dialer' | 'ccp' | 'mobile' | 'providers';
 
@@ -754,23 +755,23 @@ export const TelephonyModule: React.FC = () => {
   const cancelForwardCode = '#21#';
 
   return (
-    <div className="space-y-5">
+    <FadeInView className="space-y-5 font-sans">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div className="space-y-1">
-          <div className="text-[11px] font-mono-strict text-neutral-500 uppercase tracking-wider">
-            {activeTenant.name} // OMNICHANNEL CTI TELEPHONY
+          <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            {activeTenant.name} · <span className="text-sky-400">Omnichannel CTI Telephony</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-bold text-neutral-100 tracking-tight">
               Telephony Softphone &amp; Carrier Hub
             </h1>
-            <span className="px-2 py-0.5 text-[11px] font-mono-strict border border-emerald-700/60 bg-emerald-950/40 text-emerald-300 flex items-center gap-1.5">
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono-strict border border-emerald-700/60 bg-emerald-950/40 text-emerald-300 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
               <span>{telephonyConfig.providerLabel}</span>
             </span>
             {telephonyConfig.personalMobileEnabled && telephonyConfig.personalMobileNumber && (
-              <span className="px-2 py-0.5 text-[11px] font-mono-strict border border-sky-700/60 bg-sky-950/30 text-sky-300 flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono-strict border border-sky-700/60 bg-sky-950/30 text-sky-300 flex items-center gap-1">
                 <Smartphone className="w-3 h-3" />
                 <span className="tabular-nums">{telephonyConfig.personalMobileNumber}</span>
               </span>
@@ -810,9 +811,9 @@ export const TelephonyModule: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap flex items-center gap-2 border-b-2 transition-colors ${
+              className={`px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap flex items-center gap-2 border-b-2 transition-colors rounded-none ${
                 active
-                  ? 'border-neutral-100 text-neutral-100 bg-neutral-900/60'
+                  ? 'border-sky-500 text-neutral-100 bg-neutral-900/60'
                   : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/30'
               }`}
             >
@@ -823,13 +824,14 @@ export const TelephonyModule: React.FC = () => {
         })}
       </div>
 
+      <AnimatedPanel panelKey={activeTab}>
       {/* ======================================================= */}
       {/* TAB 1: SOFTPHONE & DIALER                               */}
       {/* ======================================================= */}
       {activeTab === 'dialer' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Softphone Instrument Console */}
-          <div className="lg:col-span-5 border border-neutral-800 bg-neutral-950 p-5 space-y-5">
+          <div className="lg:col-span-5 enterprise-card p-5 space-y-5">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3 gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-bold text-neutral-200 uppercase truncate">
@@ -1249,7 +1251,7 @@ export const TelephonyModule: React.FC = () => {
           <div className="lg:col-span-7 space-y-6">
             {/* Active Call Live Notes & Transcript */}
             {activeCall && (
-              <div className="border border-neutral-800 bg-neutral-950 p-5 space-y-4">
+              <div className="enterprise-card p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
@@ -1262,7 +1264,7 @@ export const TelephonyModule: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="p-3.5 bg-neutral-900/40 border border-neutral-800 space-y-2 text-xs max-h-52 overflow-y-auto font-mono-strict">
+                <div className="p-3.5 enterprise-subsurface space-y-2 text-xs max-h-52 overflow-y-auto font-mono-strict">
                   {activeCall.liveTranscript.map((line, idx) => (
                     <div key={idx} className="text-neutral-300 leading-relaxed">
                       {line}
@@ -1292,8 +1294,8 @@ export const TelephonyModule: React.FC = () => {
 
             {/* Quick Provider Status Strip when Idle */}
             {!activeCall && (
-              <div className="border border-neutral-800 bg-neutral-950 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 border border-neutral-800/80 bg-neutral-900/40 space-y-1">
+              <div className="enterprise-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3 enterprise-subsurface space-y-1">
                   <div className="text-[10px] font-mono-strict text-neutral-500 uppercase">Active Connector</div>
                   <div className="text-xs font-bold text-neutral-100 truncate">{telephonyConfig.providerLabel}</div>
                   <button
@@ -1303,7 +1305,7 @@ export const TelephonyModule: React.FC = () => {
                     Switch provider →
                   </button>
                 </div>
-                <div className="p-3 border border-neutral-800/80 bg-neutral-900/40 space-y-1">
+                <div className="p-3 enterprise-subsurface space-y-1">
                   <div className="text-[10px] font-mono-strict text-neutral-500 uppercase">Personal Mobile Line</div>
                   <div className="text-xs font-bold font-mono-strict text-neutral-100 truncate tabular-nums">
                     {telephonyConfig.personalMobileNumber || 'Not Linked'}
@@ -1315,7 +1317,7 @@ export const TelephonyModule: React.FC = () => {
                     Configure mobile →
                   </button>
                 </div>
-                <div className="p-3 border border-neutral-800/80 bg-neutral-900/40 space-y-1">
+                <div className="p-3 enterprise-subsurface space-y-1">
                   <div className="text-[10px] font-mono-strict text-neutral-500 uppercase">Server Carrier Bridge</div>
                   <div className="text-xs font-bold text-neutral-100">
                     {serverStatus?.twilioConfigured
@@ -1332,7 +1334,7 @@ export const TelephonyModule: React.FC = () => {
             )}
 
             {/* Quick-Dial User Directory (Search 524+ IAM User Profiles & Dial via Personal Mobile) */}
-            <div className="border border-neutral-800 bg-neutral-950 p-4 space-y-3">
+            <div className="enterprise-card p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-neutral-100 uppercase">
                   <Users className="w-4 h-4 text-sky-400" />
@@ -1356,7 +1358,7 @@ export const TelephonyModule: React.FC = () => {
                 {directoryContacts.map(contact => (
                   <div
                     key={contact.id}
-                    className="p-2.5 border border-neutral-800/90 bg-neutral-900/40 flex items-center justify-between gap-2 text-xs"
+                    className="p-2.5 enterprise-subsurface flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-neutral-100 truncate">{contact.name}</div>
@@ -1393,7 +1395,7 @@ export const TelephonyModule: React.FC = () => {
             </div>
 
             {/* Historical Call Detail Records (CDR) */}
-            <div className="border border-neutral-800 bg-neutral-950 p-5 space-y-4">
+            <div className="enterprise-card p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-neutral-200 uppercase">
                   <History className="w-4 h-4 text-neutral-400" />
@@ -1478,7 +1480,7 @@ export const TelephonyModule: React.FC = () => {
       {activeTab === 'ccp' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left 8 cols: Embedded CCP Viewport */}
-          <div className="lg:col-span-8 border border-neutral-800 bg-neutral-950 flex flex-col">
+          <div className="lg:col-span-8 enterprise-card overflow-hidden flex flex-col">
             <div className="p-4 border-b border-neutral-800 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
@@ -1551,7 +1553,7 @@ export const TelephonyModule: React.FC = () => {
           {/* Right 4 cols: AWS Approved Origin Helper & Synchronized Screen-Pop */}
           <div className="lg:col-span-4 space-y-5">
             {/* AWS Approved Origin Box */}
-            <div className="border border-neutral-800 bg-neutral-950 p-4 space-y-3">
+            <div className="enterprise-card p-4 space-y-3">
               <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>AWS Approved Origin Setup</span>
@@ -1581,7 +1583,7 @@ export const TelephonyModule: React.FC = () => {
             </div>
 
             {/* Live CCP Screen-Pop to Incident */}
-            <form onSubmit={handleCcpScreenPop} className="border border-neutral-800 bg-neutral-950 p-4 space-y-3">
+            <form onSubmit={handleCcpScreenPop} className="enterprise-card p-4 space-y-3">
               <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
                 <FilePlus className="w-4 h-4 text-amber-400" />
                 <span>Instant CCP Ticket Screen-Pop</span>
@@ -1625,7 +1627,7 @@ export const TelephonyModule: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left 7 cols: Personal Mobile Configuration & Bridge Modes */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="border border-neutral-800 bg-neutral-950 p-5 space-y-5">
+            <div className="enterprise-card p-5 space-y-5">
               <div className="border-b border-neutral-800 pb-3 space-y-1">
                 <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-sky-400" />
@@ -1797,7 +1799,7 @@ export const TelephonyModule: React.FC = () => {
             </div>
 
             {/* GSM Carrier Call Forwarding Helper (Tappable tel: + Scannable QR for Desktop) */}
-            <div className="border border-neutral-800 bg-neutral-950 p-5 space-y-4">
+            <div className="enterprise-card p-5 space-y-4">
               <div className="border-b border-neutral-800 pb-3 space-y-1">
                 <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
                   <PhoneForwarded className="w-4 h-4 text-emerald-400" />
@@ -1890,7 +1892,7 @@ export const TelephonyModule: React.FC = () => {
           </div>
 
           {/* Right 5 cols: Live Scan-to-Call QR Launcher + WhatsApp/SMS + Directory Picker */}
-          <div className="lg:col-span-5 border border-neutral-800 bg-neutral-950 p-5 space-y-4">
+          <div className="lg:col-span-5 enterprise-card p-5 space-y-4">
             <div className="border-b border-neutral-800 pb-3">
               <div className="text-xs font-bold text-neutral-100 uppercase flex items-center gap-2">
                 <QrCode className="w-4 h-4 text-amber-400" />
@@ -2054,7 +2056,7 @@ export const TelephonyModule: React.FC = () => {
           {/* Right 7 cols: Dynamic Provider Configuration Form */}
           <form
             onSubmit={handleSaveProviderConfig}
-            className="lg:col-span-7 border border-neutral-800 bg-neutral-950 p-5 space-y-5"
+            className="lg:col-span-7 enterprise-card p-5 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
               <div>
@@ -2448,6 +2450,7 @@ export const TelephonyModule: React.FC = () => {
           </form>
         </div>
       )}
-    </div>
+      </AnimatedPanel>
+    </FadeInView>
   );
 };

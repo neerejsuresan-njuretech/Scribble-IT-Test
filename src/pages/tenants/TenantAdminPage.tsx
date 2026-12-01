@@ -22,6 +22,7 @@ import {
 import { CustomPortalKey, Tenant } from '../../types/itsm';
 import { getDefaultTenantBranding } from '../../data/freeitsmSeedData';
 import { processLogoFile } from '../../utils/logoProcessor';
+import { FadeInView } from '../../components/common/MotionPrimitives';
 
 export const TenantAdminPage: React.FC = () => {
   const {
@@ -215,10 +216,10 @@ export const TenantAdminPage: React.FC = () => {
 
   if (!isSuperAdmin) {
     return (
-      <div className="border border-rose-900/70 bg-neutral-950 p-8 font-mono text-xs space-y-4 max-w-xl mx-auto mt-10">
-        <div className="flex items-center gap-2 text-[10px] text-rose-500 uppercase font-bold tracking-wider">
+      <div className="enterprise-card border-rose-900/70 p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
+        <div className="flex items-center gap-2 text-[11px] text-rose-400 uppercase font-semibold tracking-wider">
           <Lock className="w-3.5 h-3.5" />
-          <span>SUPER ADMIN PORTAL EXCLUSIVE</span>
+          <span>Super Admin Portal Exclusive</span>
         </div>
         <h2 className="text-base font-bold text-neutral-100">Company Details Locked</h2>
         <p className="text-neutral-400 leading-relaxed">
@@ -226,7 +227,7 @@ export const TenantAdminPage: React.FC = () => {
         </p>
         <Link
           to="/login/admin"
-          className="inline-block px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase tracking-wider"
+          className="inline-block px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold uppercase tracking-wider"
         >
           Sign In via Super Admin Portal
         </Link>
@@ -235,7 +236,7 @@ export const TenantAdminPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <FadeInView className="space-y-6 font-sans text-xs">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
@@ -439,10 +440,10 @@ export const TenantAdminPage: React.FC = () => {
           return (
             <div
               key={t.id}
-              className={`p-5 border transition-colors flex flex-col justify-between gap-4 ${
+              className={`enterprise-card p-5 flex flex-col justify-between gap-4 ${
                 isCurrent
-                  ? 'border-rose-600/80 bg-neutral-900/60'
-                  : 'border-neutral-800 bg-neutral-950 hover:border-neutral-700'
+                  ? 'border-sky-500/70 bg-sky-950/15'
+                  : ''
               }`}
             >
               <div className="space-y-2.5">
@@ -513,36 +514,36 @@ export const TenantAdminPage: React.FC = () => {
 
       {/* Active Tenant Partition Telemetry & Preference Template */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 border border-neutral-800 bg-neutral-900/30 p-5 space-y-4">
+        <div className="lg:col-span-5 enterprise-card p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-            <span className="font-bold text-neutral-200 flex items-center gap-2">
+            <span className="font-semibold text-neutral-200 flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-400" />
               <span>ACTIVE PARTITION SCOPE</span>
             </span>
-            <span className="text-neutral-500 truncate max-w-[140px]">{activeTenant.id}</span>
+            <span className="text-neutral-500 truncate max-w-[140px] font-mono-strict">{activeTenant.id}</span>
           </div>
           <div className="grid grid-cols-2 gap-3 tabular-nums">
-            <div className="p-3 border border-neutral-800 bg-neutral-950">
-              <div className="text-neutral-500">TENANT INCIDENTS</div>
-              <div className="text-2xl font-bold text-neutral-100 mt-1">{incidents.length}</div>
+            <div className="enterprise-subsurface p-3">
+              <div className="text-neutral-500 text-[11px]">TENANT INCIDENTS</div>
+              <div className="text-2xl font-bold text-neutral-100 mt-1 font-mono-strict">{incidents.length}</div>
             </div>
-            <div className="p-3 border border-neutral-800 bg-neutral-950">
-              <div className="text-neutral-500">CMDB ASSETS</div>
-              <div className="text-2xl font-bold text-neutral-100 mt-1">{assets.length}</div>
+            <div className="enterprise-subsurface p-3">
+              <div className="text-neutral-500 text-[11px]">CMDB ASSETS</div>
+              <div className="text-2xl font-bold text-neutral-100 mt-1 font-mono-strict">{assets.length}</div>
             </div>
-            <div className="p-3 border border-neutral-800 bg-neutral-950">
-              <div className="text-neutral-500">ACTIVE CONTRACTS</div>
-              <div className="text-2xl font-bold text-neutral-100 mt-1">{contracts.length}</div>
+            <div className="enterprise-subsurface p-3">
+              <div className="text-neutral-500 text-[11px]">ACTIVE CONTRACTS</div>
+              <div className="text-2xl font-bold text-neutral-100 mt-1 font-mono-strict">{contracts.length}</div>
             </div>
-            <div className="p-3 border border-neutral-800 bg-neutral-950">
-              <div className="text-neutral-500">TENANT INVOICES</div>
-              <div className="text-2xl font-bold text-neutral-100 mt-1">{invoices.length}</div>
+            <div className="enterprise-subsurface p-3">
+              <div className="text-neutral-500 text-[11px]">TENANT INVOICES</div>
+              <div className="text-2xl font-bold text-neutral-100 mt-1 font-mono-strict">{invoices.length}</div>
             </div>
           </div>
         </div>
 
         {/* FreeITSM Preference Template Editor */}
-        <form onSubmit={handleSavePreferences} className="lg:col-span-7 border border-neutral-800 bg-neutral-900/30 p-5 space-y-4">
+        <form onSubmit={handleSavePreferences} className="lg:col-span-7 enterprise-card p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
             <span className="font-bold text-neutral-200 flex items-center gap-2">
               <Settings className="w-4 h-4 text-neutral-400" />
@@ -609,7 +610,7 @@ export const TenantAdminPage: React.FC = () => {
       <form
         ref={brandingSectionRef}
         onSubmit={handleSavePortalBranding}
-        className="border border-neutral-800 bg-neutral-950 p-5 space-y-5"
+        className="enterprise-card p-5 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
           <div>
@@ -799,6 +800,6 @@ export const TenantAdminPage: React.FC = () => {
           </div>
         </div>
       </form>
-    </div>
+    </FadeInView>
   );
 };

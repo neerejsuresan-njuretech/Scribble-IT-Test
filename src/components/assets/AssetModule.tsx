@@ -4,6 +4,7 @@ import { useITSM } from '../../context/ITSMContext';
 import { Asset, AssetStatus, AssetType } from '../../types/itsm';
 import { MinimalStatus, DotMatrixText } from '../common/DotMatrixDisplay';
 import { Server, Laptop, Shield, Cpu, Monitor, Plus, Search, Mouse, Package, Box, Smartphone } from 'lucide-react';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface AssetModuleProps {
   onOpenCreate?: () => void;
@@ -45,20 +46,22 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <FadeInView className="space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
-          <div className="text-xs font-mono text-neutral-500 uppercase">NJURE TECH // TABLE: cmdb_ci</div>
-          <h1 className="text-xl font-bold font-mono text-neutral-100 flex items-center gap-3">
-            <span>CMDB ASSETS</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">({filteredAssets.length} Tracked CIs)</span>
+          <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            Njure Tech · <span className="text-sky-400 font-mono-strict">cmdb_ci</span>
+          </div>
+          <h1 className="text-xl font-bold text-neutral-100 flex items-center gap-3 tracking-tight">
+            <span>CMDB Assets</span>
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">({filteredAssets.length} Tracked CIs)</span>
           </h1>
         </div>
         {role === 'admin' && (
           <button
             onClick={() => onOpenCreate ? onOpenCreate() : navigate('/assets/new')}
-            className="px-4 py-2 text-xs font-mono tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
+            className="px-4 py-2 text-xs font-bold tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Register Asset</span>
@@ -67,7 +70,7 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
       </div>
 
       {/* Filter and Search */}
-      <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+      <div className="enterprise-card p-3 flex flex-wrap items-center gap-3 text-xs">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
@@ -79,13 +82,13 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 border border-neutral-800 bg-neutral-900/60 p-0.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-neutral-800 bg-neutral-900/60 p-0.5">
           {['all', 'laptop', 'workstation', 'server', 'networking', 'monitor', 'security_key', 'peripherals', 'consumables', 'others'].map(t => (
             <button
               key={t}
               onClick={() => setTypeFilter(t)}
-              className={`px-2.5 py-1 uppercase tracking-wider transition-colors whitespace-nowrap ${
-                typeFilter === t ? 'bg-neutral-800 text-neutral-100' : 'text-neutral-400 hover:text-neutral-200'
+              className={`px-2.5 py-1 uppercase tracking-wider transition-colors whitespace-nowrap text-[11px] ${
+                typeFilter === t ? 'bg-neutral-800 text-neutral-100 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
               }`}
             >
               {t === 'all' ? 'All Types' : t.replace('_', ' ')}
@@ -97,7 +100,7 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
       {/* Grid: Assets Master-Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left List */}
-        <div className="lg:col-span-5 border border-neutral-800 divide-y divide-neutral-800 bg-neutral-950 max-h-[750px] overflow-y-auto">
+        <div className="lg:col-span-5 enterprise-card divide-y divide-neutral-800 max-h-[750px] overflow-y-auto">
           {filteredAssets.map(asset => {
             const isSelected = selectedAsset?.id === asset.id;
             return (
@@ -138,11 +141,11 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
 
         {/* Right Detail */}
         {selectedAsset ? (
-          <div className="lg:col-span-7 border border-neutral-800 bg-neutral-950 p-6 space-y-6">
+          <div className="lg:col-span-7 enterprise-card p-6 space-y-6">
             <div className="space-y-3 border-b border-neutral-800 pb-4">
-              <div className="flex items-center justify-between text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 text-neutral-400">
-                  <span className="text-base font-bold text-neutral-100">{selectedAsset.assetTag}</span>
+                  <span className="text-base font-bold font-mono-strict tabular-nums text-neutral-100">{selectedAsset.assetTag}</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-neutral-400 uppercase">{selectedAsset.manufacturer}</span>
                 </div>
@@ -152,7 +155,7 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
                     <select
                       value={selectedAsset.status}
                       onChange={e => updateAssetStatus(selectedAsset.id, e.target.value as AssetStatus)}
-                      className="bg-neutral-900 border border-neutral-700 text-neutral-200 text-xs font-mono px-2 py-1 focus:outline-none"
+                      className="bg-neutral-900 border border-neutral-700 text-neutral-200 text-xs px-2.5 py-1.5 focus:outline-none"
                     >
                       <option value="in_use">In Use</option>
                       <option value="in_stock">In Stock</option>
@@ -163,18 +166,18 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
                 )}
               </div>
 
-              <h2 className="text-lg font-bold text-neutral-100 font-mono">
+              <h2 className="text-lg font-bold text-neutral-100">
                 {selectedAsset.name}
               </h2>
-              <div className="text-xs font-mono text-neutral-400">
-                Model: <span className="text-neutral-200">{selectedAsset.model}</span>
+              <div className="text-xs text-neutral-400">
+                Model: <span className="text-neutral-200 font-medium">{selectedAsset.model}</span>
               </div>
             </div>
 
             {/* Hardware Token or Asset Image Showcase */}
             {selectedAsset.type === 'security_key' && (
-              <div className="p-4 border border-neutral-800 bg-neutral-900/30 flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-24 h-24 shrink-0 bg-neutral-950 border border-neutral-800 overflow-hidden">
+              <div className="p-4 enterprise-subsurface flex flex-col sm:flex-row items-center gap-4">
+                <div className="w-24 h-24 shrink-0 bg-neutral-950 border border-neutral-800 rounded-lg overflow-hidden">
                   <img
                     src="/src/assets/images/njure_security_token_1794469351579.jpg"
                     alt="Njure Tech Security Hardware Token"
@@ -182,7 +185,7 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="space-y-1 text-xs font-mono">
+                <div className="space-y-1 text-xs">
                   <div className="text-neutral-200 font-bold">Njure Tech Security Key Token</div>
                   <div className="text-neutral-500 text-[11px]">
                     FIDO2 / WebAuthn zero-trust hardware authentication token.
@@ -192,46 +195,46 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
             )}
 
             {/* Technical Specifications */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs font-mono border-b border-neutral-800 pb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs border-b border-neutral-800 pb-4">
               <div className="space-y-1">
-                <span className="text-neutral-500">SERIAL NUMBER</span>
-                <div className="text-neutral-200 font-bold">{selectedAsset.serialNumber}</div>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">Serial Number</span>
+                <div className="text-neutral-200 font-bold font-mono-strict">{selectedAsset.serialNumber}</div>
               </div>
 
               <div className="space-y-1">
-                <span className="text-neutral-500">MAC ADDRESS</span>
-                <div className="text-neutral-200">{selectedAsset.macAddress || 'N/A (Non-networked)'}</div>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">MAC Address</span>
+                <div className="text-neutral-200 font-mono-strict">{selectedAsset.macAddress || 'N/A (Non-networked)'}</div>
               </div>
 
               <div className="space-y-1">
-                <span className="text-neutral-500">LOCATION</span>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">Location</span>
                 <div className="text-neutral-200 truncate">{selectedAsset.location}</div>
               </div>
 
               <div className="space-y-1">
-                <span className="text-neutral-500">ASSIGNED TO</span>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">Assigned To</span>
                 <div className="text-neutral-200 truncate">{selectedAsset.assignedTo || 'Unassigned / Stock'}</div>
               </div>
 
               <div className="space-y-1">
-                <span className="text-neutral-500">WARRANTY EXPIRY</span>
-                <div className="text-neutral-200 tabular-nums">{selectedAsset.warrantyExpiry}</div>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">Warranty Expiry</span>
+                <div className="text-neutral-200 font-mono-strict tabular-nums">{selectedAsset.warrantyExpiry}</div>
               </div>
 
               <div className="space-y-1">
-                <span className="text-neutral-500">PURCHASE VALUE</span>
-                <div className="text-neutral-200 tabular-nums">${selectedAsset.purchaseCost.toLocaleString()}</div>
+                <span className="text-neutral-500 text-[10px] font-semibold uppercase">Purchase Value</span>
+                <div className="text-neutral-200 font-mono-strict tabular-nums">${selectedAsset.purchaseCost.toLocaleString()}</div>
               </div>
             </div>
 
             {/* Barcode & QR Audit Tag Display */}
-            <div className="p-4 border border-neutral-800 bg-neutral-900/20 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-neutral-400 font-bold uppercase">PHYSICAL ASSET AUDIT TAG</span>
-                <span className="text-neutral-500">{selectedAsset.assetTag}</span>
+            <div className="p-4 enterprise-subsurface space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-neutral-400 font-bold uppercase text-[11px]">Physical Asset Audit Tag</span>
+                <span className="text-neutral-500 font-mono-strict">{selectedAsset.assetTag}</span>
               </div>
 
-              <div className="p-4 bg-white text-black flex flex-col sm:flex-row items-center justify-between gap-4 font-mono select-none">
+              <div className="p-4 rounded-lg bg-white text-black flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-strict select-none">
                 <div className="space-y-1 text-center sm:text-left">
                   <div className="text-xs font-bold tracking-widest">NJURE TECH // IT ASSET</div>
                   <div className="text-sm font-bold">{selectedAsset.assetTag}</div>
@@ -253,7 +256,7 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-7 border border-neutral-800 bg-neutral-950 p-10 text-center space-y-3 text-neutral-500 font-mono text-xs">
+          <div className="lg:col-span-7 enterprise-card p-10 text-center space-y-3 text-neutral-500 text-xs">
             <div>No CMDB assets registered yet.</div>
             <button
               onClick={() => onOpenCreate ? onOpenCreate() : navigate('/assets/new')}
@@ -264,6 +267,6 @@ export const AssetModule: React.FC<AssetModuleProps> = ({ onOpenCreate }) => {
           </div>
         )}
       </div>
-    </div>
+    </FadeInView>
   );
 };

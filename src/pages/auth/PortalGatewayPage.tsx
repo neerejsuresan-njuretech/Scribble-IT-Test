@@ -5,6 +5,7 @@ import { DotMatrixText } from '../../components/common/DotMatrixDisplay';
 import { PROJECT_IDENTITY } from '../../config/openSourceConfig';
 import njureTechLogo from '../../assets/images/njure_tech_logo.png';
 import { ShieldAlert, Laptop, UserCheck, Shield, ArrowRight, CheckCircle2, LogIn, Sun, Moon, Cloud, Loader2 } from 'lucide-react';
+import { FadeInView } from '../../components/common/MotionPrimitives';
 
 export const PortalGatewayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -129,7 +130,7 @@ export const PortalGatewayPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl w-full mx-auto my-auto space-y-5 sm:space-y-6 py-6 sm:py-8">
+      <FadeInView className="max-w-4xl w-full mx-auto my-auto space-y-5 sm:space-y-6 py-6 sm:py-8">
         {/* Corporate Brand Header with Fluid Inverted Dot-Matrix Wordmark */}
         <div className="text-center space-y-2.5 sm:space-y-3 px-2">
           <div className="flex justify-center max-w-full">
@@ -141,9 +142,9 @@ export const PortalGatewayPage: React.FC = () => {
         </div>
 
         {/* Cross-Device Cloud Database Sign-In Bar */}
-        <div className="border border-sky-800/70 bg-sky-950/25 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div className="enterprise-card border-sky-800/70 bg-sky-950/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-md border border-sky-700/70 bg-sky-950/60 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg border border-sky-700/70 bg-sky-950/60 flex items-center justify-center shrink-0">
               <Cloud className="w-4 h-4 text-sky-400" />
             </div>
             <div className="min-w-0">
@@ -159,7 +160,7 @@ export const PortalGatewayPage: React.FC = () => {
             type="button"
             disabled={googleLoading}
             onClick={handleGoogleCloudSignIn}
-            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-md bg-neutral-100 hover:bg-white disabled:opacity-60 text-neutral-950 font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg bg-neutral-100 hover:bg-white disabled:opacity-60 text-neutral-950 font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
           >
             {googleLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -176,10 +177,10 @@ export const PortalGatewayPage: React.FC = () => {
         </div>
 
         {/* Responsive Corporate Portal Access Matrix (1-col phones, 2x2 grid tablets & desktops) */}
-        <div className="border border-neutral-800 bg-neutral-950/95 rounded-lg overflow-hidden shadow-xl">
+        <div className="enterprise-card overflow-hidden">
           <div className="px-4 sm:px-5 py-3 bg-neutral-900/60 border-b border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
             <span>Select Authentication Portal</span>
-            <span className="font-mono text-[10px]">SSO &amp; RBAC ENABLED</span>
+            <span className="font-mono-strict text-[10px]">SSO &amp; RBAC ENABLED</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-neutral-800">
@@ -235,7 +236,7 @@ export const PortalGatewayPage: React.FC = () => {
             })}
           </div>
         </div>
-      </div>
+      </FadeInView>
 
       <div className="max-w-4xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-500 border-t border-neutral-800/80 pt-4 text-center sm:text-left">
         <span>Powered by Scribble IT · Enterprise Service Management</span>

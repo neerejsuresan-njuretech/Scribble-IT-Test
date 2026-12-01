@@ -4,6 +4,7 @@ import { useITSM } from '../../context/ITSMContext';
 import { Invoice } from '../../types/itsm';
 import { MinimalStatus, DotMatrixText } from '../common/DotMatrixDisplay';
 import { CreditCard, DollarSign, Plus, CheckCircle2, FileText, Printer, Shield } from 'lucide-react';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface BillingModuleProps {
   onOpenCreate?: () => void;
@@ -58,20 +59,22 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
   };
 
   return (
-    <div className="space-y-6">
+    <FadeInView className="space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
-          <div className="text-xs font-mono text-neutral-500 uppercase">NJURE TECH // TABLE: billing_invoice</div>
-          <h1 className="text-xl font-bold font-mono text-neutral-100 flex items-center gap-3">
-            <span>INVOICES & SETTLEMENTS</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">({invoices.length} Invoices)</span>
+          <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            Njure Tech · <span className="text-sky-400 font-mono-strict">billing_invoice</span>
+          </div>
+          <h1 className="text-xl font-bold text-neutral-100 flex items-center gap-3 tracking-tight">
+            <span>Invoices &amp; Settlements</span>
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">({invoices.length} Invoices)</span>
           </h1>
         </div>
         {role === 'admin' && (
           <button
             onClick={() => onOpenCreate ? onOpenCreate() : navigate('/billing/new')}
-            className="px-4 py-2 text-xs font-mono tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
+            className="px-4 py-2 text-xs font-bold tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Generate Invoice</span>
@@ -82,9 +85,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
       {/* Grid: Invoice List & Detailed Printable Receipt */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left List */}
-        <div className="lg:col-span-5 border border-neutral-800 divide-y divide-neutral-800 bg-neutral-950 max-h-[750px] overflow-y-auto">
+        <div className="lg:col-span-5 enterprise-card divide-y divide-neutral-800 max-h-[750px] overflow-y-auto">
           {invoices.length === 0 ? (
-            <div className="p-8 text-center text-xs font-mono text-neutral-500">
+            <div className="p-8 text-center text-xs text-neutral-500">
               No invoices in ledger.
             </div>
           ) : (
@@ -98,8 +101,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
                     isSelected ? 'bg-neutral-900 border-l-2 border-l-rose-500' : 'hover:bg-neutral-900/50'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="font-bold text-neutral-200">{inv.id}</span>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold font-mono-strict tabular-nums text-neutral-200">{inv.id}</span>
                     <MinimalStatus
                       status={inv.status}
                       variant={inv.status === 'paid' ? 'emerald' : inv.status === 'pending' ? 'amber' : 'red'}
@@ -110,9 +113,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
                     {inv.organization}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-neutral-500 pt-1">
+                  <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-1">
                     <span>{inv.customerName}</span>
-                    <span className="tabular-nums font-bold text-neutral-200 text-sm">
+                    <span className="font-mono-strict tabular-nums font-bold text-neutral-200 text-sm">
                       ${inv.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -122,9 +125,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
           )}
         </div>
 
-        {/* Right Detail: Dot Matrix Printable Invoice Preview */}
+        {/* Right Detail: Printable Invoice Preview */}
         {selectedInvoice ? (
-          <div className="lg:col-span-7 border border-neutral-800 bg-neutral-950 p-4 sm:p-6 space-y-5 sm:space-y-6 font-mono text-xs">
+          <div className="lg:col-span-7 enterprise-card p-4 sm:p-6 space-y-5 sm:space-y-6 text-xs">
             {/* Header info */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-neutral-800 pb-4">
               <div className="space-y-1">
@@ -216,7 +219,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-7 border border-neutral-800 bg-neutral-950 p-10 text-center space-y-3 font-mono text-xs">
+          <div className="lg:col-span-7 enterprise-card p-10 text-center space-y-3 text-xs">
             <div className="text-neutral-300 font-bold uppercase">No Invoices Recorded</div>
             <div className="text-neutral-500">
               Generate an invoice to manage client settlements and receipts.
@@ -237,7 +240,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
       {/* Checkout Modal Simulation */}
       {showCheckout && selectedInvoice && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-neutral-950 border border-neutral-800 p-5 sm:p-6 space-y-5 font-mono text-xs">
+          <div className="enterprise-card w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <div className="space-y-0.5">
                 <div className="text-sm font-bold text-neutral-100">PAYMENT CHECKOUT</div>
@@ -351,7 +354,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
       {/* Generate Invoice Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-neutral-950 border border-neutral-800 p-6 space-y-4 font-mono text-xs">
+          <div className="enterprise-card w-full max-w-md p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <span className="text-sm font-bold text-neutral-100 uppercase">Generate MSP Support Invoice</span>
               <button onClick={() => setShowCreateModal(false)} className="text-neutral-500 hover:text-neutral-200">
@@ -451,6 +454,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
           </div>
         </div>
       )}
-    </div>
+    </FadeInView>
   );
 };

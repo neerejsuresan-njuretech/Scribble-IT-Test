@@ -11,6 +11,10 @@
     --brand-blue: #0A84FF;
     --brand-cyan: #22D3EE;
     --brand-surface: #F5F8FF;
+    --surface-canvas: #070b14;
+    --surface-elevated: #0c1220;
+    --surface-subtle: #111a2c;
+    --surface-border: rgba(148, 163, 184, 0.14);
   }
 
   html, body {
@@ -21,6 +25,8 @@
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: #f1f5f9;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -32,25 +38,42 @@
   }
 
   html.light body {
-    background-color: #f1f5f9;
+    --surface-canvas: #f4f7fb;
+    --surface-elevated: #ffffff;
+    --surface-subtle: #f8fafc;
+    --surface-border: #e2e8f0;
+    background-color: #f4f7fb;
     color: #0f172a;
   }
 
   button, input, select, textarea {
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(14, 165, 233, 0.65);
+    outline-offset: 1px;
   }
 }
 
 /* Inverted Dot-Matrix Architectural Grid Patterns */
 .dot-matrix-bg {
-  background-color: #09090b;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-color: #070b14;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(10, 132, 255, 0.08), transparent 70%),
+    radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 18px 18px;
 }
 
 html.light .dot-matrix-bg {
-  background-color: #f1f5f9;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+  background-color: #f4f7fb;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(10, 132, 255, 0.05), transparent 70%),
+    radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
 }
 
 .dot-matrix-dense {
@@ -59,7 +82,41 @@ html.light .dot-matrix-bg {
 }
 
 html.light .dot-matrix-dense {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+}
+
+/* Enterprise SaaS Card & Surface Helpers */
+.enterprise-card {
+  border-radius: 0.75rem;
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  background-color: rgba(12, 18, 32, 0.92);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.enterprise-card:hover {
+  border-color: rgba(100, 116, 139, 0.7);
+}
+
+html.light .enterprise-card {
+  border-color: #e2e8f0;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+html.light .enterprise-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+}
+
+.enterprise-subsurface {
+  border-radius: 0.625rem;
+  border: 1px solid rgba(51, 65, 85, 0.45);
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+html.light .enterprise-subsurface {
+  border-color: #e2e8f0;
+  background-color: #f8fafc;
 }
 
 /* Corporate Typography Balance: keep prose & UI labels crisp sans-serif while preserving monospace on tabular metrics/code */
@@ -69,6 +126,28 @@ body :where(div, section, form, header, aside, main, footer, table, p, span, lab
 
 body :where(pre, code, kbd, .tabular-nums, .font-mono-strict) {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Corporate Enterprise Dark Surface Refinement */
+.bg-neutral-950 {
+  background-color: #0b111e;
+}
+.bg-neutral-950\/95 {
+  background-color: rgba(11, 17, 30, 0.95);
+}
+.bg-neutral-950\/90 {
+  background-color: rgba(11, 17, 30, 0.9);
+}
+.border-neutral-800 {
+  border-color: rgba(51, 65, 85, 0.55);
+}
+.border-neutral-900 {
+  border-color: rgba(30, 41, 59, 0.75);
 }
 
 /* Corporate Enterprise Light Mode Surface Hierarchy */
@@ -76,7 +155,7 @@ html.light header,
 html.light aside,
 html.light footer,
 html.light nav {
-  background-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.96);
   border-color: #e2e8f0;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
@@ -85,13 +164,16 @@ html.light .bg-neutral-950 {
   background-color: #ffffff;
 }
 html.light .dot-matrix-bg.bg-neutral-950 {
-  background-color: #f1f5f9;
+  background-color: #f4f7fb;
 }
 html.light .bg-neutral-950\/95 {
   background-color: rgba(255, 255, 255, 0.98);
 }
 html.light .bg-neutral-950\/90 {
   background-color: rgba(255, 255, 255, 0.96);
+}
+html.light .bg-neutral-950\/80 {
+  background-color: rgba(255, 255, 255, 0.94);
 }
 html.light .bg-neutral-900,
 html.light .bg-neutral-900\/90,
@@ -109,10 +191,14 @@ html.light .bg-neutral-900\/10 {
 html.light main .bg-neutral-900\/60,
 html.light main .bg-neutral-900\/40,
 html.light main .bg-neutral-900\/30,
-html.light main .bg-neutral-900\/20 {
+html.light main .bg-neutral-900\/20,
+html.light aside .bg-neutral-900\/60,
+html.light aside .bg-neutral-900\/40,
+html.light aside .bg-neutral-900\/30 {
   background-color: #f8fafc;
 }
-html.light .bg-neutral-800 {
+html.light .bg-neutral-800,
+html.light .bg-neutral-800\/90 {
   background-color: #e2e8f0;
 }
 html.light .bg-neutral-800\/40 {
@@ -145,7 +231,8 @@ html.light .border-neutral-600 {
 html.light .divide-neutral-900 > :not(:last-child) {
   border-color: #e2e8f0;
 }
-html.light .divide-neutral-800 > :not(:last-child) {
+html.light .divide-neutral-800 > :not(:last-child),
+html.light .divide-neutral-800\/80 > :not(:last-child) {
   border-color: #e2e8f0;
 }
 
@@ -168,30 +255,34 @@ html.light .text-neutral-500 {
 html.light .text-neutral-600 {
   color: #475569;
 }
-html.light .text-white:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-green-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-[#0"]) {
+html.light .text-white:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-green-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-cyan-"]):not([class*="bg-teal-"]):not([class*="bg-[#0"]) {
   color: #0f172a;
 }
 
 /* Subtle Corporate Interactive Hover States */
 html.light .hover\:bg-neutral-900:hover,
 html.light .hover\:bg-neutral-900\/80:hover,
+html.light .hover\:bg-neutral-900\/60:hover,
 html.light .hover\:bg-neutral-900\/50:hover,
-html.light .hover\:bg-neutral-900\/40:hover {
+html.light .hover\:bg-neutral-900\/40:hover,
+html.light .hover\:bg-neutral-900\/30:hover {
   background-color: #f1f5f9;
 }
 html.light .hover\:bg-neutral-800:hover {
   background-color: #e2e8f0;
 }
 html.light .hover\:text-neutral-200:hover,
-html.light .hover\:text-white:hover:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-[#0"]) {
+html.light .hover\:text-neutral-100:hover,
+html.light .hover\:text-white:hover:not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]):not([class*="bg-red-"]):not([class*="bg-cyan-"]):not([class*="bg-teal-"]):not([class*="bg-[#0"]) {
   color: #0f172a;
 }
+html.light .hover\:border-neutral-700:hover,
 html.light .hover\:border-neutral-600:hover,
 html.light .hover\:border-neutral-500:hover {
   border-color: #94a3b8;
 }
 
-/* Inverted Light-Surface Status Pills & Callouts */
+/* Inverted Light-Surface Status Callouts */
 html.light .bg-rose-950\/40,
 html.light .bg-rose-950\/30,
 html.light .bg-rose-950\/20 {
@@ -213,29 +304,45 @@ html.light .bg-sky-950\/15 {
 }
 html.light .bg-amber-950\/40,
 html.light .bg-amber-950\/30,
-html.light .bg-amber-950\/20 {
+html.light .bg-amber-950\/20,
+html.light .bg-amber-950\/10 {
   background-color: #fffbeb;
 }
-html.light .bg-indigo-950\/40 {
+html.light .bg-indigo-950\/40,
+html.light .bg-indigo-950\/20 {
   background-color: #eef2ff;
+}
+html.light .bg-cyan-950\/40,
+html.light .bg-cyan-950\/20 {
+  background-color: #ecfeff;
+}
+html.light .bg-teal-950\/40,
+html.light .bg-teal-950\/20 {
+  background-color: #f0fdfa;
 }
 
 html.light .border-sky-900\/70,
 html.light .border-sky-900\/60,
 html.light .border-sky-800,
+html.light .border-sky-800\/70,
 html.light .border-sky-700\/80 {
   border-color: #bae6fd;
 }
 html.light .border-emerald-800,
-html.light .border-emerald-700\/80 {
+html.light .border-emerald-800\/70,
+html.light .border-emerald-700\/80,
+html.light .border-emerald-700\/60 {
   border-color: #a7f3d0;
 }
+html.light .border-rose-900\/70,
+html.light .border-rose-900\/60,
 html.light .border-rose-800,
 html.light .border-rose-700\/80 {
   border-color: #fecdd3;
 }
 html.light .border-amber-800,
-html.light .border-amber-700\/80 {
+html.light .border-amber-700\/80,
+html.light .border-amber-700\/60 {
   border-color: #fde68a;
 }
 
@@ -261,6 +368,14 @@ html.light .text-indigo-300,
 html.light .text-indigo-400 {
   color: #4338ca;
 }
+html.light .text-cyan-300,
+html.light .text-cyan-400 {
+  color: #0e7490;
+}
+html.light .text-teal-300,
+html.light .text-teal-400 {
+  color: #0f766e;
+}
 html.light .text-\[\#22D3EE\] {
   color: #0369a1;
 }
@@ -282,7 +397,7 @@ html.light textarea::placeholder {
 /* Elevated shadows on dropdowns, dialogs, and toast notifications in light mode */
 html.light .shadow-2xl,
 html.light .shadow-xl {
-  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 14px 34px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
 }
 
 /* Custom scrollbar for high density data grids */
@@ -294,11 +409,11 @@ html.light .shadow-xl {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 120, 120, 0.25);
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 120, 120, 0.4);
+  background: rgba(148, 163, 184, 0.42);
 }
 
 /* Mobile & Tablet horizontal strip utility without visual scrollbar clutter */
@@ -315,3 +430,11 @@ html.light .shadow-xl {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

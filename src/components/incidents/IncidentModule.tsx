@@ -6,6 +6,7 @@ import { MinimalStatus } from '../common/DotMatrixDisplay';
 import { ActivityStreamPanel } from '../common/ActivityStreamPanel';
 import { SlaTimer, evaluateSlaState } from '../common/SlaTimer';
 import { TriageAssistantSidebar } from './TriageAssistantSidebar';
+import { FadeInView } from '../common/MotionPrimitives';
 import {
   Search,
   Plus,
@@ -316,53 +317,53 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
     (searchQuery.trim() ? 1 : 0);
 
   return (
-    <div className="space-y-4 font-mono text-xs w-full">
+    <FadeInView className="space-y-4 font-sans text-xs w-full">
       {/* Adaptive KPI Strip: 2x2 cards on Mobile, 4-column bar on Tablet/Desktop */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 text-[11px]">
-        <div className="p-3 border border-neutral-800 bg-neutral-900/40 space-y-0.5">
-          <div className="text-neutral-500 uppercase text-[10px] truncate">SLA Target · P1 / P2</div>
-          <div className="text-sm sm:text-base font-bold text-neutral-100 tabular-nums">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[11px]">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold truncate">SLA Target · P1 / P2</div>
+          <div className="text-base sm:text-lg font-bold text-neutral-100 tabular-nums">
             {activeTenant.slaTargets.P1}h / {activeTenant.slaTargets.P2}h
           </div>
-          <div className="text-[10px] text-neutral-400 truncate">Tenant SLA policy</div>
+          <div className="text-[11px] text-neutral-400 truncate">Tenant SLA policy</div>
         </div>
 
-        <div className="p-3 border border-neutral-800 bg-neutral-900/40 space-y-0.5">
-          <div className="text-neutral-500 uppercase text-[10px] truncate">Average CSAT</div>
-          <div className="text-sm sm:text-base font-bold text-neutral-100 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold truncate">Average CSAT</div>
+          <div className="text-base sm:text-lg font-bold text-neutral-100 tabular-nums">
             {avgCsat} / 5.0
           </div>
-          <div className="text-[10px] text-emerald-400 truncate">{ratedIncidents.length} rated ticket(s)</div>
+          <div className="text-[11px] text-emerald-400 truncate">{ratedIncidents.length} rated ticket(s)</div>
         </div>
 
-        <div className="p-3 border border-neutral-800 bg-neutral-900/40 space-y-0.5">
-          <div className="text-neutral-500 uppercase text-[10px] truncate">Active P1 Incidents</div>
-          <div className="text-sm sm:text-base font-bold text-rose-500 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold truncate">Active P1 Incidents</div>
+          <div className="text-base sm:text-lg font-bold text-rose-500 tabular-nums">
             {activeP1Count.toString().padStart(2, '0')}
           </div>
-          <div className="text-[10px] text-neutral-400 truncate">Bridge ready</div>
+          <div className="text-[11px] text-neutral-400 truncate">Bridge ready</div>
         </div>
 
-        <div className="p-3 border border-neutral-800 bg-neutral-900/40 space-y-0.5">
-          <div className="text-neutral-500 uppercase text-[10px] truncate">Time Recorded</div>
-          <div className="text-sm sm:text-base font-bold text-neutral-100 tabular-nums">
+        <div className="enterprise-card p-3.5 space-y-1">
+          <div className="text-neutral-500 uppercase tracking-wider text-[10px] font-semibold truncate">Time Recorded</div>
+          <div className="text-base sm:text-lg font-bold text-neutral-100 tabular-nums">
             {totalLoggedMins}m
           </div>
-          <div className="text-[10px] text-neutral-400 truncate">Across {incidents.length} records</div>
+          <div className="text-[11px] text-neutral-400 truncate">Across {incidents.length} records</div>
         </div>
       </div>
 
       {/* Module Title & Device-Adaptive Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-neutral-800 pb-3.5">
         <div className="space-y-0.5 min-w-0">
-          <div className="text-neutral-500 flex items-center gap-1.5 text-[10px] truncate">
-            <span className="truncate">{activeTenant.name.toUpperCase()}</span>
+          <div className="text-neutral-500 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider truncate">
+            <span className="truncate">{activeTenant.name}</span>
             <span aria-hidden="true">·</span>
-            <span className="shrink-0">INCIDENT MANAGEMENT</span>
+            <span className="shrink-0 text-sky-400">Incident Management</span>
           </div>
-          <h1 className="text-base sm:text-lg font-bold text-neutral-100 flex items-center gap-2">
+          <h1 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2.5 tracking-tight">
             <span>Tickets &amp; Incidents</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">
               ({filteredIncidents.length})
             </span>
           </h1>
@@ -490,7 +491,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
 
       {/* Email-to-Ticket Simulator Form */}
       {showEmailModal && (
-        <form onSubmit={handleSimulateEmailIntake} className="border border-neutral-700 bg-neutral-900/60 p-4 space-y-3">
+        <form onSubmit={handleSimulateEmailIntake} className="enterprise-card p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
             <span className="font-bold text-neutral-200 uppercase text-[11px]">
               Inbound Email-to-Ticket Parser ({activeTenant.domain})
@@ -553,7 +554,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
       )}
 
       {actionNotice && (
-        <div className="p-2.5 border border-emerald-800 bg-emerald-950/30 text-emerald-300 flex items-center gap-2 text-xs">
+        <div className="p-3 rounded-xl border border-emerald-800 bg-emerald-950/30 text-emerald-300 flex items-center gap-2 text-xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{actionNotice}</span>
         </div>
@@ -563,7 +564,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
       <div
         className={`${
           showMobileFilters ? 'flex' : 'hidden md:flex'
-        } flex-col lg:flex-row lg:items-center justify-between gap-3 bg-neutral-900/60 p-3 border border-neutral-800`}
+        } enterprise-card flex-col lg:flex-row lg:items-center justify-between gap-3 p-3`}
       >
         <div className="hidden xl:flex items-center gap-2 text-neutral-400 text-xs">
           <span className="text-neutral-200 font-bold">All</span>
@@ -661,7 +662,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
 
       {/* Bulk Action Strip */}
       {selectedIncidentIds.length > 0 && (
-        <div className="p-2.5 border border-rose-900/60 bg-rose-950/20 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="p-3 rounded-xl border border-rose-900/60 bg-rose-950/20 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div className="flex items-center gap-2 font-bold text-neutral-200">
             <Check className="w-4 h-4 text-rose-500" />
             <span>{selectedIncidentIds.length} incident(s) selected</span>
@@ -695,7 +696,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
 
       {/* TABLE VIEW: High-Density Enterprise Incident Table with Live SLA Countdown Column */}
       {viewMode === 'table' ? (
-        <div className="border border-neutral-800 bg-neutral-950 overflow-hidden">
+        <div className="enterprise-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -849,7 +850,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
         <div
           className={`${
             mobilePane === 'queue' ? 'block' : 'hidden md:block'
-          } w-full md:w-72 xl:w-72 2xl:w-80 shrink-0 border border-neutral-800 bg-neutral-950 divide-y divide-neutral-800/80 md:max-h-[calc(100vh-14rem)] overflow-y-auto`}
+          } enterprise-card w-full md:w-72 xl:w-72 2xl:w-80 shrink-0 divide-y divide-neutral-800/80 md:max-h-[calc(100vh-14rem)] overflow-y-auto`}
         >
           <div className="p-2.5 bg-neutral-900/60 text-neutral-400 flex items-center justify-between text-[11px] border-b border-neutral-800 sticky top-0 z-10">
             <label className="flex items-center gap-2 cursor-pointer min-h-[32px]">
@@ -947,7 +948,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
         {/* CENTER PANE: Selected Incident Record Workspace */}
         <div className={`${mobilePane === 'detail' ? 'block' : 'hidden md:block'} flex-1 min-w-0 w-full`}>
           {selectedIncident ? (
-            <div className="border border-neutral-800 bg-neutral-950 p-4 sm:p-5 lg:p-6 space-y-5">
+            <div className="enterprise-card p-4 sm:p-5 lg:p-6 space-y-5">
               {/* Mobile Quick Navigation Row */}
               <div className="flex md:hidden items-center justify-between gap-2 pb-2 border-b border-neutral-800">
                 <button
@@ -1319,7 +1320,7 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
         {/* DESKTOP-ONLY Docked Right Sidebar (xl+): Unified Triage Assistant & Activity Stream */}
         {selectedIncident && isDesktopInspectorOpen && (
           <aside
-            className="hidden xl:flex flex-col w-[360px] 2xl:w-[400px] shrink-0 border border-neutral-800 bg-neutral-950 sticky top-16 h-[calc(100vh-5.5rem)] overflow-hidden"
+            className="hidden xl:flex flex-col w-[360px] 2xl:w-[400px] shrink-0 enterprise-card sticky top-16 h-[calc(100vh-5.5rem)] overflow-hidden"
             aria-label="Incident Triage Assistant and Activity Inspector"
           >
             {/* Inspector Tab Switcher */}
@@ -1443,6 +1444,6 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
           </aside>
         </div>
       )}
-    </div>
+    </FadeInView>
   );
 };

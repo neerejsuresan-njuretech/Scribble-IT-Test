@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import { subscribeDesktopDeepLinks } from './desktop/desktopBridge';
 import { ITSMProvider, useITSM } from './context/ITSMContext';
 import { ServiceNowHeader } from './components/common/ServiceNowHeader';
@@ -23,8 +24,10 @@ import {
   BookOpen,
   LayoutGrid,
   Activity,
-  PlusCircle,
   Shield,
+  Home,
+  ClipboardList,
+  UserCircle2,
 } from 'lucide-react';
 
 // Core ITSM Modules
@@ -99,16 +102,16 @@ const ModuleGate: React.FC<{ moduleId: FreeITSMModuleId; label: string; children
   const { isModuleEnabled, activeTenant, isSuperAdmin } = useITSM();
   if (!isModuleEnabled(moduleId)) {
     return (
-      <div className="border border-neutral-800 bg-neutral-950 p-8 font-mono text-xs space-y-4 max-w-xl mx-auto mt-10">
-        <div className="text-[10px] text-neutral-500 uppercase">MODULE AVAILABILITY · {activeTenant.name}</div>
+      <div className="enterprise-card p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
+        <div className="text-[11px] text-neutral-500 font-semibold uppercase tracking-wider">Module Availability · {activeTenant.name}</div>
         <h2 className="text-base font-bold text-neutral-100">{label} Is Disabled</h2>
-        <p className="text-neutral-400">
+        <p className="text-neutral-400 leading-relaxed">
           This module is currently disabled by corporate administration for {activeTenant.name}.
         </p>
         {isSuperAdmin && (
           <Link
             to="/system/modules"
-            className="inline-block px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold"
+            className="inline-block px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold"
           >
             Enable in Module Controls
           </Link>
@@ -123,9 +126,9 @@ const SuperAdminOnlyGate: React.FC<{ label: string; children: React.ReactNode }>
   const { isSuperAdmin } = useITSM();
   if (!isSuperAdmin) {
     return (
-      <div className="border border-rose-900/70 bg-neutral-950 p-8 font-mono text-xs space-y-4 max-w-xl mx-auto mt-10">
-        <div className="text-[10px] text-rose-500 uppercase font-bold tracking-wider">
-          SUPER ADMIN PORTAL CLEARANCE REQUIRED
+      <div className="enterprise-card border-rose-900/70 p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
+        <div className="text-[11px] text-rose-400 uppercase font-semibold tracking-wider">
+          Super Admin Portal Clearance Required
         </div>
         <h2 className="text-base font-bold text-neutral-100">{label} Access Restricted</h2>
         <p className="text-neutral-400 leading-relaxed">
@@ -133,7 +136,7 @@ const SuperAdminOnlyGate: React.FC<{ label: string; children: React.ReactNode }>
         </p>
         <Link
           to="/login/admin"
-          className="inline-block px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase tracking-wider"
+          className="inline-block px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold uppercase tracking-wider"
         >
           Go to Super Admin Portal
         </Link>
@@ -159,7 +162,7 @@ const QuickCreateGate: React.FC<{ routePath: string; fallbackScope: IamPermissio
   const navItem = NAV_MODULES_BY_NEW_PATH[routePath];
   if (navItem?.moduleId && !isModuleEnabled(navItem.moduleId)) {
     return (
-      <div className="border border-neutral-800 bg-neutral-950 p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10 rounded-lg">
+      <div className="enterprise-card p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
         <div className="text-[11px] text-neutral-500 font-semibold">Module Availability · {activeTenant.name}</div>
         <h2 className="text-base font-bold text-neutral-100">{navItem.label} Is Disabled</h2>
         <p className="text-neutral-400 leading-relaxed">
@@ -168,7 +171,7 @@ const QuickCreateGate: React.FC<{ routePath: string; fallbackScope: IamPermissio
         {isSuperAdmin && (
           <Link
             to="/system/modules"
-            className="inline-block px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md"
+            className="inline-block px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold"
           >
             Enable in Module Controls
           </Link>
@@ -185,24 +188,24 @@ const QuickCreateGate: React.FC<{ routePath: string; fallbackScope: IamPermissio
     const requiredScope = navItem?.newPathScope || fallbackScope;
     const defaultReturnPath = authSession?.portalType === 'iam' ? '/iam' : '/watchtower';
     return (
-      <div className="border border-neutral-800 bg-neutral-950 p-8 font-mono text-xs space-y-4 max-w-xl mx-auto mt-10">
-        <div className="text-[10px] text-amber-400 uppercase font-bold tracking-wider">
-          RBAC POLICY SCOPE REQUIRED · {requiredScope}
+      <div className="enterprise-card p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
+        <div className="text-[11px] text-amber-400 uppercase font-semibold tracking-wider">
+          RBAC Policy Scope Required · {requiredScope}
         </div>
         <h2 className="text-base font-bold text-neutral-100">{label} Access Restricted</h2>
         <p className="text-neutral-400 leading-relaxed">
-          Your current corporate role does not hold the <span className="text-neutral-200 font-bold">{requiredScope}</span> permission scope required to access {label}. Contact the IAM Team to request an updated policy binding.
+          Your current corporate role does not hold the <span className="text-neutral-200 font-semibold font-mono-strict">{requiredScope}</span> permission scope required to access {label}. Contact the IAM Team to request an updated policy binding.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
             to={defaultReturnPath}
-            className="inline-block px-4 py-2 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-bold"
+            className="inline-block px-4 py-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-semibold"
           >
             Return to Operations
           </Link>
           <Link
             to="/login/iam"
-            className="inline-block px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold"
+            className="inline-block px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold"
           >
             IAM Portal Login
           </Link>
@@ -218,22 +221,22 @@ const IamAccessGate: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const allowed = isSuperAdmin || isIamPortal || hasPermission('iam:manage');
   if (!allowed) {
     return (
-      <div className="border border-neutral-800 bg-neutral-950 p-8 font-mono text-xs space-y-4 max-w-xl mx-auto mt-10">
-        <div className="text-[10px] text-amber-400 uppercase font-bold">IAM CLEARANCE REQUIRED</div>
+      <div className="enterprise-card p-8 font-sans text-xs space-y-4 max-w-xl mx-auto mt-10">
+        <div className="text-[11px] text-amber-400 uppercase font-semibold">IAM Clearance Required</div>
         <h2 className="text-base font-bold text-neutral-100">IAM Portal Access Restricted</h2>
-        <p className="text-neutral-400">
+        <p className="text-neutral-400 leading-relaxed">
           Identity creation, Company ID bindings, device enrollment codes, and policy assignments require an IAM Portal operator, Super Admin, or an account granted iam:manage scope.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
             to="/login/iam"
-            className="inline-block px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold"
+            className="inline-block px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold"
           >
             Go to IAM Login
           </Link>
           <Link
             to="/login/admin"
-            className="inline-block px-4 py-2 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-bold"
+            className="inline-block px-4 py-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-semibold"
           >
             Super Admin Login
           </Link>
@@ -430,34 +433,80 @@ function MainApp() {
       />
 
       {role === 'customer' && (
-        <div className="bg-neutral-950 border-b border-neutral-800 px-3 sm:px-4 py-2 flex items-center gap-4 font-mono text-xs overflow-x-auto no-scrollbar whitespace-nowrap">
+        <div className="bg-neutral-950/90 border-b border-neutral-800 px-3 sm:px-5 py-2 flex items-center gap-4 font-sans text-xs overflow-x-auto no-scrollbar whitespace-nowrap">
           <Link
-            to="/portal"
-            className={`min-h-[32px] inline-flex items-center shrink-0 ${location.pathname === '/portal' ? 'text-white font-bold' : 'text-neutral-400 hover:text-neutral-200'}`}
+            to="/portal?tab=home"
+            className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+              location.pathname === '/portal' && (!location.search || location.search.includes('tab=home'))
+                ? 'text-sky-400 font-semibold'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
           >
-            Self-Service Portal
+            <Home className="w-3.5 h-3.5" />
+            <span>Home</span>
+          </Link>
+          <Link
+            to="/portal?tab=catalog"
+            className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+              location.search.includes('tab=catalog')
+                ? 'text-sky-400 font-semibold'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Service Catalog</span>
+          </Link>
+          <Link
+            to="/portal?tab=requests"
+            className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+              location.search.includes('tab=requests')
+                ? 'text-sky-400 font-semibold'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
+          >
+            <ClipboardList className="w-3.5 h-3.5" />
+            <span>My Requests & Tickets</span>
           </Link>
           {isModuleEnabled('status_page') && (
             <Link
               to="/status"
-              className={`min-h-[32px] inline-flex items-center shrink-0 ${location.pathname === '/status' ? 'text-white font-bold' : 'text-neutral-400 hover:text-neutral-200'}`}
+              className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+                location.pathname === '/status' ? 'text-sky-400 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
+              }`}
             >
-              Service Status
+              <Activity className="w-3.5 h-3.5" />
+              <span>Service Status</span>
             </Link>
           )}
           {isModuleEnabled('knowledge') && (
             <Link
               to="/knowledge"
-              className={`min-h-[32px] inline-flex items-center shrink-0 ${location.pathname === '/knowledge' ? 'text-white font-bold' : 'text-neutral-400 hover:text-neutral-200'}`}
+              className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+                location.pathname === '/knowledge' ? 'text-sky-400 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
+              }`}
             >
-              Knowledge Bank
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Knowledge Base</span>
             </Link>
           )}
           <Link
-            to="/portal/new"
-            className={`min-h-[32px] inline-flex items-center shrink-0 ${location.pathname === '/portal/new' ? 'text-rose-400 font-bold' : 'text-neutral-400 hover:text-neutral-200'}`}
+            to="/portal?tab=profile"
+            className={`min-h-[30px] inline-flex items-center gap-1.5 shrink-0 ${
+              location.search.includes('tab=profile')
+                ? 'text-sky-400 font-semibold'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
           >
-            + Report Ticket
+            <UserCircle2 className="w-3.5 h-3.5" />
+            <span>Profile</span>
+          </Link>
+          <Link
+            to="/portal/new"
+            className={`min-h-[30px] inline-flex items-center shrink-0 ml-auto ${
+              location.pathname === '/portal/new' ? 'text-rose-400 font-semibold' : 'text-rose-400/90 hover:text-rose-300 font-medium'
+            }`}
+          >
+            + Report Incident
           </Link>
         </div>
       )}
@@ -581,21 +630,27 @@ function MainApp() {
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 min-h-[56px] pb-safe bg-neutral-950/95 backdrop-blur-md border-t border-neutral-800 px-1"
       >
         {role === 'customer' ? (
-          <div className="grid grid-cols-4 h-full">
+          <div className="grid grid-cols-5 h-full">
             {[
-              { path: '/portal', label: 'Portal', Icon: LayoutGrid },
-              { path: '/portal/new', label: 'Report', Icon: PlusCircle },
-              { path: '/status', label: 'Status', Icon: Activity },
-              { path: '/knowledge', label: 'KB', Icon: BookOpen },
+              { path: '/portal?tab=home', match: 'home', label: 'Home', Icon: Home },
+              { path: '/portal?tab=catalog', match: 'catalog', label: 'Catalog', Icon: LayoutGrid },
+              { path: '/portal?tab=requests', match: 'requests', label: 'Requests', Icon: ClipboardList },
+              { path: '/knowledge', match: 'knowledge', label: 'KB', Icon: BookOpen },
+              { path: '/portal?tab=profile', match: 'profile', label: 'Profile', Icon: UserCircle2 },
             ].map(item => {
-              const active = location.pathname === item.path;
+              const active =
+                item.path === '/knowledge'
+                  ? location.pathname === '/knowledge' || location.search.includes('tab=knowledge')
+                  : item.match === 'home'
+                  ? location.pathname === '/portal' && (!location.search || location.search.includes('tab=home'))
+                  : location.search.includes(`tab=${item.match}`);
               const Icon = item.Icon;
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
-                    active ? 'text-rose-400' : 'text-neutral-400 hover:text-neutral-200'
+                    active ? 'text-sky-400' : 'text-neutral-400 hover:text-neutral-200'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -658,13 +713,15 @@ function MainApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ITSMProvider>
-        <HashRouter>
-          <MainApp />
-        </HashRouter>
-        <ToastViewport />
-        <VoluntarySupportBanner />
-      </ITSMProvider>
+      <MotionConfig reducedMotion="user">
+        <ITSMProvider>
+          <HashRouter>
+            <MainApp />
+          </HashRouter>
+          <ToastViewport />
+          <VoluntarySupportBanner />
+        </ITSMProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

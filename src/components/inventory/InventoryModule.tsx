@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { InventoryItem } from '../../types/itsm';
 import { Package, Plus, Minus, AlertTriangle, Search, CheckCircle2 } from 'lucide-react';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface InventoryModuleProps {
   onOpenCreate?: () => void;
@@ -49,19 +50,21 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
   };
 
   return (
-    <div className="space-y-6">
+    <FadeInView className="space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
-          <div className="text-xs font-mono text-neutral-500 uppercase">NJURE TECH // TABLE: alm_hardware</div>
-          <h1 className="text-xl font-bold font-mono text-neutral-100 flex items-center gap-3">
-            <span>INVENTORY & SPARE PARTS</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">({inventory.length} SKUs)</span>
+          <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            Njure Tech · <span className="text-sky-400 font-mono-strict">alm_hardware</span>
+          </div>
+          <h1 className="text-xl font-bold text-neutral-100 flex items-center gap-3 tracking-tight">
+            <span>Inventory &amp; Spare Parts</span>
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">({inventory.length} SKUs)</span>
           </h1>
         </div>
         <button
           onClick={() => onOpenCreate ? onOpenCreate() : navigate('/inventory/new')}
-          className="px-4 py-2 text-xs font-mono tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
+          className="px-4 py-2 text-xs font-bold tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add SKU Item</span>
@@ -69,7 +72,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
       </div>
 
       {/* Filter and Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs font-mono">
+      <div className="enterprise-card p-3 flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
         <div className="relative flex-1 min-w-0">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
@@ -81,12 +84,12 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
           />
         </div>
 
-        <div className="flex items-center gap-1 border border-neutral-800 bg-neutral-900/60 p-0.5 overflow-x-auto no-scrollbar max-w-full">
+        <div className="flex items-center gap-1 rounded-lg border border-neutral-800 bg-neutral-900/60 p-0.5 overflow-x-auto no-scrollbar max-w-full">
           {['all', 'cabling', 'components', 'peripherals', 'accessories'].map(cat => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`min-h-[36px] sm:min-h-0 px-2.5 py-1 uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[36px] sm:min-h-0 px-2.5 py-1 uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 text-[11px] ${
                 categoryFilter === cat ? 'bg-neutral-800 text-neutral-100 font-bold' : 'text-neutral-400 hover:text-neutral-200'
               }`}
             >
@@ -97,9 +100,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
       </div>
 
       {/* Mobile Inventory Card List (< md) */}
-      <div className="md:hidden space-y-2.5 font-mono text-xs">
+      <div className="md:hidden space-y-2.5 text-xs">
         {filteredItems.length === 0 ? (
-          <div className="p-6 border border-neutral-800 bg-neutral-950 text-center text-neutral-500">
+          <div className="enterprise-card p-6 text-center text-neutral-500">
             {inventory.length === 0
               ? 'No inventory SKUs registered yet. Tap "Add SKU Item" to start tracking stock.'
               : 'No inventory SKUs match the current filter.'}
@@ -108,7 +111,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
           filteredItems.map(item => {
             const isLow = item.quantity <= item.minThreshold;
             return (
-              <div key={item.id} className="p-3.5 border border-neutral-800 bg-neutral-950 space-y-2.5">
+              <div key={item.id} className="enterprise-card p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-bold text-neutral-100 truncate">{item.sku}</div>
@@ -162,8 +165,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
       </div>
 
       {/* High Density Inventory Data Grid (md+) */}
-      <div className="hidden md:block border border-neutral-800 bg-neutral-950 overflow-x-auto">
-        <table className="w-full text-left text-xs font-mono">
+      <div className="hidden md:block enterprise-card overflow-hidden">
+        <table className="w-full text-left text-xs">
           <thead className="bg-neutral-900/60 text-neutral-400 uppercase border-b border-neutral-800">
             <tr>
               <th className="p-3.5">SKU / Code</th>
@@ -244,7 +247,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
       {/* Add Item Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-neutral-950 border border-neutral-800 p-5 sm:p-6 space-y-4 font-mono text-xs">
+          <div className="enterprise-card w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
               <span className="text-sm font-bold text-neutral-100 uppercase">Add Consumable / Stock Item</span>
               <button onClick={() => setShowAddModal(false)} className="text-neutral-500 hover:text-neutral-200">
@@ -356,6 +359,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ onOpenCreate }
           </div>
         </div>
       )}
-    </div>
+    </FadeInView>
   );
 };

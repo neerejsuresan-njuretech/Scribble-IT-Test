@@ -15,6 +15,7 @@ import {
   Building2,
   Sparkles,
 } from 'lucide-react';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface ServerDatabaseInfo {
   ok: boolean;
@@ -141,14 +142,16 @@ export const DatabaseModule: React.FC = () => {
       : 'text-neutral-400';
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <FadeInView className="space-y-6 font-sans text-xs">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
-          <div className="text-neutral-500 text-[10px]">NJURE TECH · CENTRALIZED CLOUD DATABASE</div>
-          <h1 className="text-xl font-bold text-neutral-100 flex flex-wrap items-center gap-3">
-            <span>DATABASE TOPOLOGY &amp; CROSS-DEVICE SYNC</span>
-            <span className={`text-xs font-normal flex items-center gap-1.5 ${syncBadgeClass}`}>
+          <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            Njure Tech · <span className="text-sky-400">Centralized Cloud Database</span>
+          </div>
+          <h1 className="text-xl font-bold text-neutral-100 flex flex-wrap items-center gap-3 tracking-tight">
+            <span>Database Topology &amp; Cross-Device Sync</span>
+            <span className={`text-xs font-medium font-mono-strict flex items-center gap-1.5 ${syncBadgeClass}`}>
               {cloudSyncStatus === 'syncing' || cloudSyncStatus === 'connecting' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
@@ -228,34 +231,34 @@ export const DatabaseModule: React.FC = () => {
       )}
 
       {/* Multi-Cloud Database & Architecture Card */}
-      <div className="p-4 border border-neutral-800 bg-neutral-900/40 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+      <div className="enterprise-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
           <span className="font-bold text-neutral-100 uppercase text-xs flex items-center gap-2">
             <Database className="w-3.5 h-3.5 text-sky-400" />
             <span>Centralized Cloud Persistence &amp; Firestore Topology</span>
           </span>
-          <span className="text-[10px] text-neutral-400">
+          <span className="text-[10px] font-mono-strict text-neutral-400">
             {lastCloudSyncAt
               ? `LAST CLOUD SYNC: ${new Date(lastCloudSyncAt).toLocaleTimeString()}`
               : 'SIGN IN WITH GOOGLE TO ENABLE MULTI-DEVICE SYNC'}
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
-          <div className="p-3 border border-neutral-800 bg-neutral-950 space-y-1">
-            <div className="text-neutral-500 uppercase text-[10px]">Primary Live Cloud Database</div>
+          <div className="enterprise-subsurface p-3.5 space-y-1">
+            <div className="text-neutral-500 uppercase text-[10px] font-semibold">Primary Live Cloud Database</div>
             <div className="font-bold text-neutral-100">
               {serverInfo?.engine || 'Google Cloud Firestore (Enterprise)'}
             </div>
-            <div className="text-neutral-400 truncate" title={firebaseConfigMeta.projectId}>
+            <div className="text-neutral-400 font-mono-strict truncate" title={firebaseConfigMeta.projectId}>
               Project: {serverInfo?.projectId || firebaseConfigMeta.projectId}
             </div>
-            <div className="text-neutral-500 truncate text-[10px]" title={firebaseConfigMeta.firestoreDatabaseId}>
+            <div className="text-neutral-500 font-mono-strict truncate text-[10px]" title={firebaseConfigMeta.firestoreDatabaseId}>
               DB ID: {serverInfo?.firestoreDatabaseId || firebaseConfigMeta.firestoreDatabaseId}
             </div>
           </div>
 
-          <div className="p-3 border border-neutral-800 bg-neutral-950 space-y-1">
-            <div className="text-neutral-500 uppercase text-[10px]">Cross-Device Sync Account</div>
+          <div className="enterprise-subsurface p-3.5 space-y-1">
+            <div className="text-neutral-500 uppercase text-[10px] font-semibold">Cross-Device Sync Account</div>
             <div className="font-bold text-neutral-100 truncate">
               {googleUser ? googleUser.email || googleUser.displayName : 'Not Connected (Browser Local Only)'}
             </div>
@@ -264,17 +267,17 @@ export const DatabaseModule: React.FC = () => {
                 ? 'All incidents, requests, company logos & settings sync automatically.'
                 : 'Data is saved locally per browser until Google Cloud Sync is connected.'}
             </div>
-            <div className={`text-[10px] flex items-center gap-1.5 ${syncBadgeClass}`}>
+            <div className={`text-[10px] font-mono-strict flex items-center gap-1.5 ${syncBadgeClass}`}>
               {googleUser ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
               <span>{syncBadgeLabel}</span>
             </div>
           </div>
 
-          <div className="p-3 border border-neutral-800 bg-neutral-950 space-y-1">
-            <div className="text-neutral-500 uppercase text-[10px]">Multi-Company Logo Storage</div>
+          <div className="enterprise-subsurface p-3.5 space-y-1">
+            <div className="text-neutral-500 uppercase text-[10px] font-semibold">Multi-Company Logo Storage</div>
             <div className="font-bold text-neutral-100 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-rose-500" />
-              <span>{tenants.length} Profiles · {logosConfiguredCount} Custom Logos</span>
+              <span className="tabular-nums">{tenants.length} Profiles · {logosConfiguredCount} Custom Logos</span>
             </div>
             <div className="text-neutral-400 text-[10px]">
               Auto-optimized ≤ 256px WebP/PNG payloads for quota-safe local + cloud persistence.
@@ -287,10 +290,10 @@ export const DatabaseModule: React.FC = () => {
       {/* Schema Entity Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {dbStats.map((st, i) => (
-          <div key={i} className="p-4 border border-neutral-800 bg-neutral-950 space-y-2">
-            <div className="text-neutral-500 text-[10px] uppercase truncate">{st.schema}</div>
+          <div key={i} className="enterprise-card p-4 space-y-2">
+            <div className="text-neutral-500 text-[10px] font-mono-strict uppercase truncate">{st.schema}</div>
             <div className="text-2xl font-bold text-neutral-100 tabular-nums">{st.count}</div>
-            <div className="text-neutral-300">{st.label}</div>
+            <div className="text-neutral-300 font-medium">{st.label}</div>
           </div>
         ))}
       </div>
@@ -298,7 +301,7 @@ export const DatabaseModule: React.FC = () => {
       {/* Export & Import Workflows */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Export / Backup Card */}
-        <div className="border border-neutral-800 bg-neutral-950 p-6 space-y-4">
+        <div className="enterprise-card p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-neutral-100 uppercase border-b border-neutral-800 pb-3">
             <Download className="w-4 h-4 text-neutral-400" />
             <span>Export Full Multi-Company Backup</span>
@@ -327,7 +330,7 @@ export const DatabaseModule: React.FC = () => {
         </div>
 
         {/* Import / Restore Card */}
-        <div className="border border-neutral-800 bg-neutral-950 p-6 space-y-4">
+        <div className="enterprise-card p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-neutral-100 uppercase border-b border-neutral-800 pb-3">
             <Upload className="w-4 h-4 text-neutral-400" />
             <span>Restore Snapshot / Migration</span>
@@ -341,7 +344,7 @@ export const DatabaseModule: React.FC = () => {
             value={importText}
             onChange={e => setImportText(e.target.value)}
             placeholder="Paste exported database JSON payload here..."
-            className="w-full bg-neutral-900 border border-neutral-800 text-neutral-200 p-3 text-[11px] font-mono focus:border-neutral-600 focus:outline-none"
+            className="w-full bg-neutral-900 border border-neutral-800 text-neutral-200 p-3 text-[11px] font-mono-strict focus:border-neutral-600 focus:outline-none"
           />
 
           <button
@@ -355,6 +358,6 @@ export const DatabaseModule: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </FadeInView>
   );
 };

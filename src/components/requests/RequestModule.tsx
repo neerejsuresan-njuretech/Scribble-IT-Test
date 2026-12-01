@@ -14,6 +14,7 @@ import {
   Lock,
   ShieldCheck,
 } from 'lucide-react';
+import { FadeInView } from '../common/MotionPrimitives';
 
 interface RequestModuleProps {
   onOpenCreate?: () => void;
@@ -148,7 +149,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
   const renderDetailPanel = () => {
     if (!selectedRequest) {
       return (
-        <div className="border border-neutral-800 bg-neutral-950 p-10 text-center space-y-3 text-neutral-500 text-xs">
+        <div className="enterprise-card p-10 text-center space-y-3 text-neutral-500 text-xs">
           <div>No service requests recorded yet.</div>
           <button
             type="button"
@@ -165,10 +166,8 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
 
     return (
       <div
-        className={`border bg-neutral-950 p-5 sm:p-6 space-y-5 ${
-          viewMode === 'table'
-            ? 'border-neutral-700 ring-1 ring-neutral-700/60'
-            : 'border-neutral-800'
+        className={`enterprise-card p-5 sm:p-6 space-y-5 ${
+          viewMode === 'table' ? 'ring-1 ring-sky-500/30 border-sky-500/40' : ''
         }`}
       >
         <div className="space-y-3 border-b border-neutral-800 pb-4">
@@ -220,7 +219,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
             label="Fulfillment SLA Target"
           />
 
-          <p className="text-xs text-neutral-300 bg-neutral-900/40 p-3 border border-neutral-800/80 leading-relaxed">
+          <p className="text-xs text-neutral-300 enterprise-subsurface p-3 leading-relaxed">
             {selectedRequest.description}
           </p>
         </div>
@@ -235,9 +234,9 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
               return (
                 <div
                   key={st.num}
-                  className={`p-2.5 border text-center text-xs space-y-1 transition-colors ${
+                  className={`p-2.5 rounded-lg border text-center text-xs space-y-1 transition-colors ${
                     isCurrent
-                      ? 'border-neutral-400 bg-neutral-900 text-neutral-100 font-bold'
+                      ? 'border-sky-500/60 bg-sky-950/30 text-neutral-100 font-bold'
                       : isDone
                       ? 'border-neutral-800 bg-neutral-900/30 text-neutral-400'
                       : 'border-neutral-900 bg-neutral-950 text-neutral-600'
@@ -268,7 +267,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
               const authCheck = canApproveRequestStage(app, selectedRequest.requesterEmail);
               const isPending = app.status === 'pending' && selectedRequest.status !== 'rejected';
               return (
-                <div key={idx} className="p-4 border border-neutral-800 bg-neutral-900/30 space-y-3 text-xs">
+                <div key={idx} className="p-4 enterprise-subsurface space-y-3 text-xs">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       <UserCheck className="w-4 h-4 text-neutral-400 shrink-0 mt-0.5" />
@@ -388,18 +387,18 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
   };
 
   return (
-    <div className="space-y-5">
+    <FadeInView className="space-y-5 font-sans">
       {/* Module Title & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div className="space-y-0.5">
-          <div className="text-[11px] text-neutral-500 flex items-center gap-1.5">
+          <div className="text-[11px] text-neutral-500 flex items-center gap-1.5 font-semibold uppercase tracking-wider">
             <span>{activeTenant.name}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono-strict">sc_req_item</span>
+            <span className="text-sky-400 font-mono-strict">sc_req_item</span>
           </div>
-          <h1 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2.5">
+          <h1 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2.5 tracking-tight">
             <span>Service Requests</span>
-            <span className="text-xs font-normal text-neutral-500 tabular-nums">
+            <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">
               ({filteredRequests.length})
             </span>
           </h1>
@@ -407,7 +406,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Table / Split View Switcher */}
-          <div className="flex items-center border border-neutral-700 bg-neutral-950 p-0.5">
+          <div className="flex items-center rounded-lg border border-neutral-700 bg-neutral-950 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('table')}
@@ -456,7 +455,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
       </div>
 
       {/* Filter & SLA Threshold Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-neutral-900/60 p-3 border border-neutral-800">
+      <div className="enterprise-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3">
         <div className="relative flex-1 sm:max-w-xs">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
@@ -491,7 +490,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
           {selectedRequest && renderDetailPanel()}
 
           {/* High-Density Service Request Table with Dedicated SLA Countdown Column */}
-          <div className="border border-neutral-800 bg-neutral-950 overflow-hidden">
+          <div className="enterprise-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -588,7 +587,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
         /* Split View: Request List on Left, Multi-Stage Approvals on Right (Top on mobile) */
         <div ref={detailTopRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-20">
           {/* Left: Request items */}
-          <div className="order-2 lg:order-1 lg:col-span-5 border border-neutral-800 divide-y divide-neutral-800 bg-neutral-950 max-h-[750px] overflow-y-auto">
+          <div className="order-2 lg:order-1 lg:col-span-5 enterprise-card divide-y divide-neutral-800 max-h-[750px] overflow-y-auto">
             {filteredRequests.length === 0 ? (
               <div className="p-8 text-center text-neutral-500 text-xs">
                 No service requests match the current filters.
@@ -653,7 +652,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
           <div className="order-1 lg:order-2 lg:col-span-7 lg:sticky lg:top-4">{renderDetailPanel()}</div>
         </div>
       )}
-    </div>
+    </FadeInView>
   );
 };
 
