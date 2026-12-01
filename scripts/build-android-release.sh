@@ -80,14 +80,14 @@ walk(resDir);
 echo "[4/6] Configuring Gradle memory/workers and building Debug + Release APK and AAB..."
 GRADLE_PROPS="${ANDROID_GRADLE_DIR}/gradle.properties"
 if [[ -f "${GRADLE_PROPS}" ]]; then
-  sed -i -E 's/^#?\s*org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError/' "${GRADLE_PROPS}"
+  sed -i -E 's/^#?\s*org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=640m -XX:+HeapDumpOnOutOfMemoryError/' "${GRADLE_PROPS}"
   sed -i -E 's/^#?\s*org\.gradle\.parallel=.*/org.gradle.parallel=true/' "${GRADLE_PROPS}"
-  grep -q '^org\.gradle\.jvmargs=' "${GRADLE_PROPS}" || echo 'org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError' >> "${GRADLE_PROPS}"
+  grep -q '^org\.gradle\.jvmargs=' "${GRADLE_PROPS}" || echo 'org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=640m -XX:+HeapDumpOnOutOfMemoryError' >> "${GRADLE_PROPS}"
   grep -q '^org\.gradle\.parallel=' "${GRADLE_PROPS}" || echo 'org.gradle.parallel=true' >> "${GRADLE_PROPS}"
   grep -q '^org\.gradle\.caching=' "${GRADLE_PROPS}" || echo 'org.gradle.caching=true' >> "${GRADLE_PROPS}"
   grep -q '^org\.gradle\.daemon=' "${GRADLE_PROPS}" || echo 'org.gradle.daemon=false' >> "${GRADLE_PROPS}"
   grep -q '^org\.gradle\.workers\.max=' "${GRADLE_PROPS}" || echo 'org.gradle.workers.max=2' >> "${GRADLE_PROPS}"
-  grep -q '^kotlin\.daemon\.jvm\.options=' "${GRADLE_PROPS}" || echo 'kotlin.daemon.jvm.options=-Xmx1536m' >> "${GRADLE_PROPS}"
+  grep -q '^kotlin\.daemon\.jvm\.options=' "${GRADLE_PROPS}" || echo 'kotlin.daemon.jvm.options=-Xmx1024m' >> "${GRADLE_PROPS}"
 fi
 
 cd "${ANDROID_GRADLE_DIR}"
