@@ -49,6 +49,34 @@ test -f "${ANDROID_GRADLE_DIR}/app/build.gradle"
 # Verify canonical Application ID & zero cleartext traffic leakage
 grep -q "${APP_ID}" "${ANDROID_GRADLE_DIR}/app/build.gradle"
 
+# Expo @expo/image-utils falls back to PNG output when sharp-cli is absent while naming files *.webp.
+# AAPT2 rejects PNG-encoded bytes inside *.webp files; rename any PNG-header *.webp to *.png.
+node -e "
+const fs = require('fs');
+const path = require('path');
+const resDir = path.join('${ANDROID_GRADLE_DIR}', 'app', 'src', 'main', 'res');
+const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+function walk(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.webp')) {
+      const head = Buffer.alloc(4);
+      const fd = fs.openSync(full, 'r');
+      const n = fs.readSync(fd, head, 0, 4, 0);
+      fs.closeSync(fd);
+      if (n === 4 && head.equals(pngSig)) {
+        const target = full.slice(0, -5) + '.png';
+        fs.renameSync(full, target);
+        console.log('Normalized PNG-encoded .webp resource ->', path.relative(resDir, target));
+      }
+    }
+  }
+}
+walk(resDir);
+"
+
 echo "[4/6] Configuring Gradle memory/workers and building Debug + Release APK and AAB..."
 GRADLE_PROPS="${ANDROID_GRADLE_DIR}/gradle.properties"
 if [[ -f "${GRADLE_PROPS}" ]]; then
