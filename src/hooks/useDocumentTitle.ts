@@ -7,7 +7,12 @@ interface SeoMetaOptions {
   canonicalHash?: string;
 }
 
+/** The title and description of the page being drawn. The build reads this when it writes each public page to a file. */
+export const drawnPage: { meta?: SeoMetaOptions } = {};
+
 export function useDocumentTitle({ title, description, canonicalHash }: SeoMetaOptions): void {
+  if (typeof window === 'undefined') drawnPage.meta = { title, description, canonicalHash };
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = title;
@@ -28,7 +33,8 @@ export function useDocumentTitle({ title, description, canonicalHash }: SeoMetaO
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     if (canonicalEl) {
       const base = PROJECT_IDENTITY.officialWebsiteUrl.replace(/\/+$/, '');
-      const suffix = canonicalHash ? `/#${canonicalHash}` : '/';
+      // Search engines ignore everything after #, so point them at the page's own file.
+      const suffix = canonicalHash && canonicalHash !== '/' ? `${canonicalHash.replace(/\/+$/, '')}/` : '/';
       canonicalEl.setAttribute('href', `${base}${suffix}`);
     }
   }, [title, description, canonicalHash]);

@@ -62,11 +62,11 @@ test('Public SEO files (robots.txt, sitemap.xml, index.html canonical/JSON-LD, b
   assert.match(robots, /User-agent:\s*\*/);
   assert.match(robots, /https:\/\/scribbleit\.njuregroup\.in\/sitemap\.xml/);
   assert.match(sitemap, /https:\/\/scribbleit\.njuregroup\.in\//);
-  assert.match(sitemap, /\/#\/story/);
-  assert.match(sitemap, /\/#\/downloads/);
-  assert.match(sitemap, /\/#\/features/);
-  assert.match(sitemap, /\/#\/docs/);
-  assert.match(sitemap, /\/#\/open-source/);
+  assert.match(sitemap, /\.in\/story\//);
+  assert.match(sitemap, /\.in\/downloads\//);
+  assert.match(sitemap, /\.in\/features\//);
+  assert.match(sitemap, /\.in\/docs\//);
+  assert.match(sitemap, /\.in\/open-source\//);
 
   assert.match(indexHtml, /<link rel="canonical" href="https:\/\/scribbleit\.njuregroup\.in\/" \/>/);
   assert.match(indexHtml, /"@type":\s*"SoftwareApplication"/);

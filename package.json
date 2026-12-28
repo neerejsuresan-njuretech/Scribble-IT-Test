@@ -12,8 +12,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
-    "build:pages": "VITE_BASE_PATH=./ vite build",
+    "build": "vite build && vite build --ssr scripts/publicPages.tsx --outDir node_modules/.pages --emptyOutDir && node scripts/prerender.mjs",
+    "build:pages": "VITE_BASE_PATH=./ npm run build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

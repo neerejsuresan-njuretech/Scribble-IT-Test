@@ -151,7 +151,7 @@ export const LandingWebsitePage: React.FC = () => {
   } = useReleaseMetadata();
 
   useDocumentTitle({
-    title: 'SCRIBBLE-IT — Enterprise IT Management. Open to Everyone.',
+    title: 'SCRIBBLE-IT — Free Open-Source ITSM & Service Desk Software',
     description:
       'Free and open-source enterprise ITSM, CMDB, and IAM platform built by Njure Tech (formally Njure Group) for Web, Windows, macOS, Linux, and Android.',
     canonicalHash: '',
