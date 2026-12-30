@@ -20,6 +20,7 @@ import {
   isConfiguredUrl,
 } from '../../config/openSourceConfig';
 import { BRAND_ASSETS } from '../../assets/brandAssets';
+import { AdSpace } from './AdSpace';
 
 interface PublicSiteLayoutProps {
   children: React.ReactNode;
@@ -216,6 +217,8 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
 
       {/* Main Content */}
       <main className="flex-1">{children}</main>
+      <AdSpace kind={location.pathname.startsWith('/docs') ? 'article' : 'page'} />
+      {location.pathname !== '/' && <AdSpace kind="grid" />}
 
       {/* =================================================================== */}
       {/* ENTERPRISE FOOTER                                                   */}
@@ -497,6 +500,20 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
                   Optional Gemini AI features and external connectors (Google Workspace, Twilio,
                   Webhooks) execute strictly through your configured backend credentials and audit
                   logs.
+                </p>
+                <p>
+                  <strong className="text-neutral-200">Ads on this website:</strong> The public
+                  pages of scribbleit.njuregroup.in can show Google ads. Google and its partners may
+                  use cookies to show and measure them. You can manage this in{' '}
+                  <a
+                    href="https://adssettings.google.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-neutral-200 underline"
+                  >
+                    Google Ads Settings
+                  </a>
+                  . The desktop apps, portals and self-hosted copies show no ads.
                 </p>
               </div>
             ) : (
