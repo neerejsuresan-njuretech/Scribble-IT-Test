@@ -7,7 +7,8 @@ const CLIENT = 'ca-pub-4218246922780517';
 const UNITS = {
   page: { adSlot: '9256288193', fullWidthResponsive: 'false' },
   article: { adSlot: '4705834941', adFormat: 'fluid', adLayout: 'in-article' },
-  grid: { adSlot: '6658667133', adFormat: 'autorelaxed' },
+  // The first number of each pair is for phones: three rows of one, then one row of four on wide screens.
+  grid: { adSlot: '6658667133', adFormat: 'autorelaxed', matchedContentUiType: 'image_sidebyside,image_stacked', matchedContentRowsNum: '3,1', matchedContentColumnsNum: '1,4' },
 };
 
 const Unit: React.FC<{ kind: keyof typeof UNITS }> = ({ kind }) => {
@@ -26,7 +27,7 @@ const Unit: React.FC<{ kind: keyof typeof UNITS }> = ({ kind }) => {
       near.disconnect();
       const ins = document.createElement('ins');
       ins.className = 'adsbygoogle';
-      ins.style.cssText = `display:block;width:100%;text-align:center;${kind === 'page' ? `height:${window.innerWidth < 760 ? 280 : 250}px` : 'min-height:250px'}`;
+      ins.style.cssText = `display:block;width:100%;text-align:center;color-scheme:light;${kind === 'page' ? `height:${window.innerWidth < 760 ? 280 : 250}px` : 'min-height:250px'}`;
       Object.assign(ins.dataset, { adClient: CLIENT, ...UNITS[kind] });
       holder.replaceChildren(ins);
       filled = new MutationObserver(() => { if (ins.dataset.adStatus === 'unfilled') setOpen(false); });
