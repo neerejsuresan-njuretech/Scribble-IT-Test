@@ -173,63 +173,50 @@ def upgrade() -> None:
     )
     op.create_index("ix_subscription_events_org_created", "subscription_events", ["organization_id", "created_at"])
 
-    # 5. Seed canonical Open-Core Hybrid SaaS plan catalog
+    # 5. Seed canonical Open-Core Hybrid SaaS plan catalog (offline --sql compatible)
     from app.modules.billing.plans import PLAN_CATALOG
 
-    plans_table = sa.table(
-        "subscription_plans",
-        sa.column("id", postgresql.UUID(as_uuid=True)),
-        sa.column("code", sa.String),
-        sa.column("name", sa.String),
-        sa.column("tagline", sa.String),
-        sa.column("description", sa.Text),
-        sa.column("edition", sa.String),
-        sa.column("monthly_price_inr", sa.Integer),
-        sa.column("annual_price_inr", sa.Integer),
-        sa.column("monthly_price_usd", sa.Integer),
-        sa.column("annual_price_usd", sa.Integer),
-        sa.column("seat_limit", sa.Integer),
-        sa.column("max_assets", sa.Integer),
-        sa.column("max_daily_ai_calls", sa.Integer),
-        sa.column("max_storage_gb", sa.Integer),
-        sa.column("sla_uptime_percent", sa.String),
-        sa.column("included_modules", postgresql.JSONB),
-        sa.column("features", postgresql.JSONB),
-        sa.column("is_popular", sa.Boolean),
-        sa.column("is_active", sa.Boolean),
-        sa.column("is_public", sa.Boolean),
-        sa.column("sort_order", sa.Integer),
-    )
-    op.bulk_insert(
-        plans_table,
-        [
-            {
-                "id": uuid.uuid5(uuid.NAMESPACE_DNS, f"scribble-it.plan.{p.code}"),
-                "code": p.code,
-                "name": p.name,
-                "tagline": p.tagline,
-                "description": p.description,
-                "edition": p.edition,
-                "monthly_price_inr": p.monthly_price_inr,
-                "annual_price_inr": p.annual_price_inr,
-                "monthly_price_usd": p.monthly_price_usd,
-                "annual_price_usd": p.annual_price_usd,
-                "seat_limit": p.seat_limit,
-                "max_assets": p.max_assets,
-                "max_daily_ai_calls": p.max_daily_ai_calls,
-                "max_storage_gb": p.max_storage_gb,
-                "sla_uptime_percent": p.sla_uptime_percent,
-                "included_modules": p.included_modules,
-                "features": p.features,
-                "is_popular": p.is_popular,
-                "is_active": True,
-                "is_public": True,
-                "sort_order": p.sort_order,
-            }
-            for p in PLAN_CATALOG
-        ],
-    )
-    _ = json
+    def _sql_str(value: str) -> str:
+        return "'" + value.replace("'", "''") + "'"
+
+    for p in PLAN_CATALOG:
+        plan_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"scribble-it.plan.{p.code}"))
+        modules_json = _sql_str(json.dumps(p.included_modules, separators=(",", ":")))
+        features_json = _sql_str(json.dumps(p.features, separators=(",", ":")))
+        op.execute(
+            f"""
+            INSERT INTO subscription_plans (
+                id, code, name, tagline, description, edition,
+                monthly_price_inr, annual_price_inr, monthly_price_usd, annual_price_usd,
+                seat_limit, max_assets, max_daily_ai_calls, max_storage_gb,
+                sla_uptime_percent, included_modules, features,
+                is_popular, is_active, is_public, sort_order
+            ) VALUES (
+                {_sql_str(plan_id)}::uuid,
+                {_sql_str(p.code)},
+                {_sql_str(p.name)},
+                {_sql_str(p.tagline)},
+                {_sql_str(p.description)},
+                {_sql_str(p.edition)},
+                {int(p.monthly_price_inr)},
+                {int(p.annual_price_inr)},
+                {int(p.monthly_price_usd)},
+                {int(p.annual_price_usd)},
+                {int(p.seat_limit)},
+                {int(p.max_assets)},
+                {int(p.max_daily_ai_calls)},
+                {int(p.max_storage_gb)},
+                {_sql_str(p.sla_uptime_percent)},
+                {modules_json}::jsonb,
+                {features_json}::jsonb,
+                {'true' if p.is_popular else 'false'},
+                true,
+                true,
+                {int(p.sort_order)}
+            )
+            ON CONFLICT (code) DO NOTHING;
+            """
+        )
 
     # 6. Enable & FORCE Row-Level Security on tenant-scoped billing tables
     for table in TENANT_SCOPED_TABLES:
