@@ -24,7 +24,11 @@ import {
   getDisplayMonthlyPrice,
 } from '../../data/saasPlans';
 import { WoodenCoverOverlay } from '../../components/billing/WoodenCoverOverlay';
-import { submitBackendSaasSignup } from '../../services/saasService';
+import {
+  isCloudflareTrialWorkerEnabled,
+  startCloudflareTrial,
+  submitBackendSaasSignup,
+} from '../../services/saasService';
 import { BRAND_ASSETS } from '../../assets/brandAssets';
 import { PROJECT_IDENTITY } from '../../config/openSourceConfig';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -142,7 +146,22 @@ export const SignupPage: React.FC = () => {
       }
 
       const now = new Date();
-      const trialEnd = new Date(now.getTime() + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000);
+      let trialEndIso = new Date(now.getTime() + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      let resolvedTenantId = backendResult.organizationId || `tenant-${Date.now()}`;
+
+      if (isCloudflareTrialWorkerEnabled()) {
+        const cfResult = await startCloudflareTrial({
+          tenantId: backendResult.organizationId,
+          email: email.trim().toLowerCase(),
+          organizationName: companyName.trim(),
+          companyCode: code,
+          planCode,
+        });
+        if (cfResult.ok && cfResult.trial) {
+          trialEndIso = cfResult.trial.expiresAt;
+          resolvedTenantId = cfResult.trial.tenantId;
+        }
+      }
 
       const created = provisionSignupTenant({
         name: companyName.trim(),
@@ -156,15 +175,15 @@ export const SignupPage: React.FC = () => {
         primaryContactEmail: email.trim().toLowerCase(),
         enabledModules: { ...(selectedPlan.includedModules as Record<string, boolean>) } as never,
         subscription: {
-          tenantId: backendResult.organizationId || `tenant-${Date.now()}`,
+          tenantId: resolvedTenantId,
           planCode,
           billingCycle: cycle,
           currency,
           status: 'trialing',
           seatLimit: selectedPlan.seatLimit,
           currentPeriodStart: now.toISOString(),
-          currentPeriodEnd: trialEnd.toISOString(),
-          trialEndsAt: trialEnd.toISOString(),
+          currentPeriodEnd: trialEndIso,
+          trialEndsAt: trialEndIso,
           cancelAtPeriodEnd: false,
           updatedAt: now.toISOString(),
         },

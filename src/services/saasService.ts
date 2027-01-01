@@ -311,6 +311,67 @@ export function buildSandboxTransaction(
 export const SAAS_STORAGE_KEY_SUBS = 'SCRIBBLE_SAAS_SUBSCRIPTIONS_V1';
 export const SAAS_STORAGE_KEY_TXS = 'SCRIBBLE_SAAS_TRANSACTIONS_V1';
 
+const TRIAL_WORKER_URL = (
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_TRIAL_WORKER_URL) ||
+  ''
+).replace(/\/+$/, '');
+
+export interface CloudflareTrialRecord {
+  tenantId: string;
+  email: string;
+  organizationName: string;
+  planCode: string;
+  status: 'trialing' | 'expired' | 'converted' | 'revoked';
+  trialDays: number;
+  startedAt: string;
+  expiresAt: string;
+  daysRemaining: number;
+  hoursRemaining: number;
+  isActive: boolean;
+}
+
+export function isCloudflareTrialWorkerEnabled(): boolean {
+  return Boolean(TRIAL_WORKER_URL && /^https?:\/\//i.test(TRIAL_WORKER_URL));
+}
+
+export async function startCloudflareTrial(params: {
+  tenantId?: string;
+  email: string;
+  organizationName: string;
+  companyCode?: string;
+  planCode?: SaasPlanCode;
+}): Promise<{ ok: boolean; trial?: CloudflareTrialRecord; trialToken?: string | null; error?: string }> {
+  if (!isCloudflareTrialWorkerEnabled()) {
+    return { ok: false, error: 'VITE_TRIAL_WORKER_URL is not configured.' };
+  }
+  const res = await fetch(`${TRIAL_WORKER_URL}/api/trials/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    return { ok: false, error: err?.error || `Trial worker error (HTTP ${res.status})` };
+  }
+  const data = await res.json();
+  return { ok: true, trial: data.trial, trialToken: data.trialToken };
+}
+
+export async function getCloudflareTrialStatus(params: {
+  tenantId?: string;
+  email?: string;
+}): Promise<CloudflareTrialRecord | null> {
+  if (!isCloudflareTrialWorkerEnabled()) return null;
+  const qs = new URLSearchParams();
+  if (params.tenantId) qs.set('tenantId', params.tenantId);
+  if (params.email) qs.set('email', params.email);
+  const res = await fetch(`${TRIAL_WORKER_URL}/api/trials/status?${qs.toString()}`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.trial || null;
+}
+
 export function isBackendBillingEnabled(): boolean {
   return USE_BACKEND_API;
 }
