@@ -177,7 +177,7 @@ class AiService:
                 message="GEMINI_API_KEY is not configured on the backend server.",
             )
 
-        model = settings.gemini_model.strip() or "gemini-4-hydrogen"
+        model = settings.gemini_model.strip() or "gemini-helium"
         url = f"{GEMINI_API_BASE}/{model}:generateContent"
 
         body: dict[str, Any] = {

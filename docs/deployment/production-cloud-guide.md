@@ -24,7 +24,7 @@ Store all secrets in a managed secret store (Google Secret Manager, AWS Secrets 
 | `MIGRATION_DATABASE_URL` | `postgresql+psycopg://scribble_migrator:<pass>@<host>:5432/scribble_it` |
 | `REDIS_URL` | `redis://<host>:6379/0` (or `rediss://` with TLS) |
 | `CORS_ALLOWED_ORIGINS` | Exact comma-separated frontend origins (no wildcards `*`) |
-| `GEMINI_API_KEY` | Backend-only Gemini API key (`GEMINI_MODEL=gemini-4-hydrogen`) |
+| `GEMINI_API_KEY` | Backend-only Gemini API key (`GEMINI_MODEL=gemini-helium`) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `TELEPHONY_WEBHOOK_SECRET` | Optional server-side telephony credentials |
 
 ## 3. Database Initialization & Migrations

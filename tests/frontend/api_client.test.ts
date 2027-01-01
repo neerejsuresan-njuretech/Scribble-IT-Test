@@ -303,7 +303,7 @@ test('AI service routes to authenticated FastAPI /api/v1/ai/* and integrationsAp
         used_today: 12,
         remaining_today: 488,
         rate_limit_per_minute: 20,
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-helium',
         recent_logs: [],
       });
     }
@@ -346,7 +346,7 @@ test('AI service routes to authenticated FastAPI /api/v1/ai/* and integrationsAp
     assert.equal(triage.requiresHumanApproval, true);
 
     const usage = await integrationsApi.getAiUsage();
-    assert.equal(usage.model, 'gemini-4-hydrogen');
+    assert.equal(usage.model, 'gemini-helium');
     assert.equal(usage.remaining_today, 488);
 
     const wh = await integrationsApi.createWebhook({

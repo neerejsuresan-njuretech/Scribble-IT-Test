@@ -77,7 +77,7 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-change-before-staging-or-production-32chars}
       INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-dev-only-integration-encryption-key-32chars}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-hydrogen}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
       AI_RATE_LIMIT_PER_MINUTE: ${AI_RATE_LIMIT_PER_MINUTE:-20}
       AI_DAILY_ORG_LIMIT: ${AI_DAILY_ORG_LIMIT:-500}
       API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-300}

@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type, type GenerateContentResponse } from '@google/genai';
 
-export const GEMINI_WIKI_MODEL = 'gemini-4-hydrogen';
+export const GEMINI_WIKI_MODEL = 'gemini-helium';
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey: string | undefined;

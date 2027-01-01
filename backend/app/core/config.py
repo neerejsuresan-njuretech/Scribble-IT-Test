@@ -86,7 +86,7 @@ class Settings(BaseSettings):
 
     # Phase 4: AI Integration (Gemini API — strictly backend-only)
     gemini_api_key: SecretStr = Field(default=SecretStr(""))
-    gemini_model: str = Field(default="gemini-4-hydrogen")
+    gemini_model: str = Field(default="gemini-helium")
     ai_rate_limit_per_minute: int = Field(default=20, ge=1, le=600)
     ai_daily_org_limit: int = Field(default=500, ge=1, le=100000)
 
