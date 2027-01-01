@@ -88,6 +88,33 @@ export function createAuthApi(http: ScribbleHttpClient) {
       return res;
     },
 
+    async getSetupStatus(): Promise<{ needs_first_admin: boolean; setup_code_required: boolean }> {
+      return http.request('/auth/setup-status', { skipAuth: true });
+    },
+
+    /** Creates the first administrator of a fresh installation and signs them in. */
+    async registerFirstAdmin(payload: {
+      email: string;
+      password: string;
+      full_name: string;
+      company_name: string;
+      company_slug: string;
+      company_code: string;
+      setup_code?: string;
+    }): Promise<BackendLoginResponse> {
+      const res = await http.request<BackendLoginResponse>('/auth/register', {
+        method: 'POST',
+        body: payload,
+        skipAuth: true,
+      });
+      await http.setAuthTokens({
+        accessToken: res.access_token,
+        refreshToken: res.refresh_token,
+        organizationId: res.organization_id,
+      });
+      return res;
+    },
+
     async me(): Promise<BackendMeResponse> {
       return http.request<BackendMeResponse>('/auth/me');
     },
@@ -182,6 +209,14 @@ export function createAuthApi(http: ScribbleHttpClient) {
       >('/organizations');
       if (Array.isArray(payload)) return payload;
       return Array.isArray(payload?.items) ? payload.items : [];
+    },
+
+    async createOrganization(payload: Record<string, unknown>): Promise<BackendOrganizationDto> {
+      return http.request<BackendOrganizationDto>('/organizations', { method: 'POST', body: payload });
+    },
+
+    async updateOrganization(id: string, payload: Record<string, unknown>): Promise<BackendOrganizationDto> {
+      return http.request<BackendOrganizationDto>(`/organizations/${id}`, { method: 'PATCH', body: payload });
     },
 
     async switchOrganization(organizationId: string): Promise<OrganizationSwitchResponseDto> {

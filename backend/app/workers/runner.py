@@ -279,9 +279,9 @@ async def run_worker_cycle(settings: Settings, *, batch_size: int = 10) -> int:
 async def run_worker_forever(poll_interval_seconds: float = 2.0) -> None:
     """Long-running background worker entrypoint with Redis heartbeat and graceful shutdown."""
     settings = get_settings()
-    configure_logging(level=settings.log_level, json_format=settings.log_json)
+    configure_logging(settings)
     db_manager.init(settings)
-    await redis_manager.init(settings)
+    redis_manager.init(settings)
 
     stop_event = asyncio.Event()
 

@@ -11,6 +11,7 @@ import {
   ServiceRequest,
   SoftwareLicense,
 } from '../types/itsm';
+import type { BackendOrganizationDto, IamMemberDto, IamRoleDto } from '@scribble-it/types';
 import {
   authApi,
   BackendMeResponse,
@@ -43,6 +44,11 @@ export interface HydratedBackendSnapshot {
   softwareLicenses: SoftwareLicense[];
   kbArticles: KnowledgeArticle[];
   auditLogs: AuditLogEntry[];
+  organizations: BackendOrganizationDto[];
+  members: IamMemberDto[];
+  roles: IamRoleDto[];
+  /** True when at least one list could not be loaded, so an empty list may not really be empty. */
+  incomplete: boolean;
 }
 
 export type BackendSyncState = 'idle' | 'unconfigured' | 'loading' | 'connected' | 'error';
@@ -76,6 +82,12 @@ export function useBackendSyncBridge() {
       const canAstWrite = me.is_super_admin || perms.has('assets:write');
       const canAudit = me.is_super_admin || me.is_iam_portal || perms.has('audit:read') || perms.has('iam:manage');
 
+      let incomplete = false;
+      const missing = <T,>(fallback: T) => (): T => {
+        incomplete = true;
+        return fallback;
+      };
+
       const [
         incRes,
         reqRes,
@@ -87,25 +99,35 @@ export function useBackendSyncBridge() {
         swRes,
         kbRes,
         auditRes,
+        organizations,
+        members,
+        roles,
       ] = await Promise.all([
-        canInc ? itsmApi.listIncidents({ page_size: 100 }).catch(() => null) : Promise.resolve(null),
-        canReq ? itsmApi.listRequests({ page_size: 100 }).catch(() => null) : Promise.resolve(null),
+        canInc ? itsmApi.listIncidents({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
+        canReq ? itsmApi.listRequests({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
         canInc && me.portal_type !== 'end_user'
-          ? itsmApi.listProblems({ page_size: 100 }).catch(() => null)
+          ? itsmApi.listProblems({ page_size: 100 }).catch(missing(null))
           : Promise.resolve(null),
         canCab && me.portal_type !== 'end_user'
-          ? itsmApi.listChanges({ page_size: 100 }).catch(() => null)
+          ? itsmApi.listChanges({ page_size: 100 }).catch(missing(null))
           : Promise.resolve(null),
-        canAst ? cmdbApi.listAssets({ page_size: 100 }).catch(() => null) : Promise.resolve(null),
+        canAst ? cmdbApi.listAssets({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
         canAst && me.portal_type !== 'end_user'
-          ? cmdbApi.listCmdbRelations().catch(() => [])
+          ? cmdbApi.listCmdbRelations().catch(missing([]))
           : Promise.resolve([]),
-        canAstWrite ? cmdbApi.listInventory().catch(() => []) : Promise.resolve([]),
+        canAstWrite ? cmdbApi.listInventory().catch(missing([])) : Promise.resolve([]),
         canAst && me.portal_type !== 'end_user'
-          ? cmdbApi.listSoftwareLicenses().catch(() => [])
+          ? cmdbApi.listSoftwareLicenses().catch(missing([]))
           : Promise.resolve([]),
-        operationsApi.listKnowledge().catch(() => []),
-        canAudit ? operationsApi.listAuditLogs(100).catch(() => []) : Promise.resolve([]),
+        operationsApi.listKnowledge().catch(missing([])),
+        canAudit ? operationsApi.listAuditLogs(100).catch(missing([])) : Promise.resolve([]),
+        authApi.listOrganizations().catch(missing([])),
+        me.is_super_admin || perms.has('iam:manage')
+          ? operationsApi.listIamMembers().catch(missing([]))
+          : Promise.resolve([]),
+        me.is_super_admin || perms.has('iam:manage')
+          ? operationsApi.listIamRoles().catch(missing([]))
+          : Promise.resolve([]),
       ]);
 
       setBackendStatus('connected');
@@ -123,6 +145,10 @@ export function useBackendSyncBridge() {
         softwareLicenses: swRes.map(mapSoftwareLicenseDto),
         kbArticles: kbRes.map(mapKnowledgeDto),
         auditLogs: auditRes.map(mapAuditLogDto),
+        organizations,
+        members,
+        roles,
+        incomplete,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to connect to FastAPI backend';

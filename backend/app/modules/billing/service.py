@@ -205,6 +205,9 @@ class BillingService:
         request: Request | None = None,
     ) -> dict[str, Any]:
         """Provision a brand-new tenant organization, owner user, default roles, and 14-day Cloud trial."""
+        if not settings.allow_self_serve_signup:
+            raise AuthorizationError("New workspace sign-ups are turned off on this server.")
+
         email_norm = str(payload.email).lower().strip()
         client_ip = extract_client_ip(request) or email_norm
         await enforce_rate_limit(

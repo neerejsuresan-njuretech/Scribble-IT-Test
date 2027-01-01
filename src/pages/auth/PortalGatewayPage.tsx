@@ -6,6 +6,7 @@ import { PROJECT_IDENTITY } from '../../config/openSourceConfig';
 import njureTechLogo from '../../assets/images/njure_tech_logo.png';
 import { ShieldAlert, Laptop, UserCheck, Shield, ArrowRight, CheckCircle2, LogIn, Sun, Moon, Cloud, Loader2 } from 'lucide-react';
 import { FadeInView } from '../../components/common/MotionPrimitives';
+import { SERVER_MODE } from '../../lib/serverMode';
 
 export const PortalGatewayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -103,12 +104,14 @@ export const PortalGatewayPage: React.FC = () => {
           <span className="hidden sm:inline truncate">Enterprise ITSM Platform</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            to="/welcome"
-            className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-md border border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 transition-colors text-[11px] font-medium inline-flex items-center whitespace-nowrap"
-          >
-            ← Overview
-          </Link>
+          {!SERVER_MODE && (
+            <Link
+              to="/welcome"
+              className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-md border border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 transition-colors text-[11px] font-medium inline-flex items-center whitespace-nowrap"
+            >
+              ← Overview
+            </Link>
+          )}
           <button
             type="button"
             onClick={toggleTheme}
@@ -142,39 +145,41 @@ export const PortalGatewayPage: React.FC = () => {
         </div>
 
         {/* Cross-Device Cloud Database Sign-In Bar */}
-        <div className="enterprise-card border-sky-800/70 bg-sky-950/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg border border-sky-700/70 bg-sky-950/60 flex items-center justify-center shrink-0">
-              <Cloud className="w-4 h-4 text-sky-400" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-neutral-100">
-                Centralized Cloud Database · Sync Across Devices
+        {!SERVER_MODE && (
+          <div className="enterprise-card border-sky-800/70 bg-sky-950/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg border border-sky-700/70 bg-sky-950/60 flex items-center justify-center shrink-0">
+                <Cloud className="w-4 h-4 text-sky-400" />
               </div>
-              <div className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
-                Sign in with Google to persist all incidents, requests, multi-company logos, workflows &amp; settings in Firestore across every device.
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-neutral-100">
+                  Centralized Cloud Database · Sync Across Devices
+                </div>
+                <div className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
+                  Sign in with Google to persist all incidents, requests, multi-company logos, workflows &amp; settings in Firestore across every device.
+                </div>
               </div>
             </div>
+            <button
+              type="button"
+              disabled={googleLoading}
+              onClick={handleGoogleCloudSignIn}
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg bg-neutral-100 hover:bg-white disabled:opacity-60 text-neutral-950 font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            >
+              {googleLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.14z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" />
+                  <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
+                </svg>
+              )}
+              <span>{googleLoading ? 'Connecting...' : 'Sign In with Google'}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            disabled={googleLoading}
-            onClick={handleGoogleCloudSignIn}
-            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg bg-neutral-100 hover:bg-white disabled:opacity-60 text-neutral-950 font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
-          >
-            {googleLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.14z" />
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" />
-                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
-              </svg>
-            )}
-            <span>{googleLoading ? 'Connecting...' : 'Sign In with Google'}</span>
-          </button>
-        </div>
+        )}
 
         {/* Responsive Corporate Portal Access Matrix (1-col phones, 2x2 grid tablets & desktops) */}
         <div className="enterprise-card overflow-hidden">
@@ -211,18 +216,20 @@ export const PortalGatewayPage: React.FC = () => {
                     </div>
                   </Link>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        loginAsTestAccount(portal.id);
-                        navigate(portal.demoPath);
-                      }}
-                      className={`min-h-[40px] px-3 py-2 rounded-md border font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${portal.testBtn}`}
-                    >
-                      <LogIn className="w-3.5 h-3.5 shrink-0" />
-                      <span>Test Login</span>
-                    </button>
+                  <div className={`grid gap-2 pt-1 ${SERVER_MODE ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                    {!SERVER_MODE && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          loginAsTestAccount(portal.id);
+                          navigate(portal.demoPath);
+                        }}
+                        className={`min-h-[40px] px-3 py-2 rounded-md border font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${portal.testBtn}`}
+                      >
+                        <LogIn className="w-3.5 h-3.5 shrink-0" />
+                        <span>Test Login</span>
+                      </button>
+                    )}
                     <Link
                       to={portal.loginPath}
                       className={`min-h-[40px] px-3 py-2 rounded-md border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center gap-1.5 font-semibold whitespace-nowrap transition-colors ${portal.ctaColor}`}

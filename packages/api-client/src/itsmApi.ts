@@ -103,6 +103,7 @@ export function mapServiceRequestDto(dto: ServiceRequestDto): ServiceRequest {
     customFormValues: dto.custom_form_values,
     createdAt: dto.created_at,
     approvals: (dto.approvals || []).map((a) => ({
+      approvalId: a.id,
       role: a.title,
       approver: a.assigned_approver_email,
       approverEmail: a.assigned_approver_email,
@@ -152,6 +153,7 @@ export function mapChangeDto(dto: ChangeRequestDto): ChangeRequest {
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
     cabVotes: (dto.cab_seats || []).map((s) => ({
+      seatId: s.id,
       member: s.assigned_member_email,
       memberEmail: s.assigned_member_email,
       role: s.seat_name,

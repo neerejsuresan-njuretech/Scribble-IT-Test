@@ -25,6 +25,7 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
   const {
     requests,
     approveRequestStage,
+    fulfillServiceRequest,
     canApproveRequestStage,
     reassignRequestApprover,
     authAccounts,
@@ -263,6 +264,21 @@ export const RequestModule: React.FC<RequestModuleProps> = ({ onOpenCreate }) =>
           </div>
 
           <div className="space-y-3">
+            {selectedRequest.approvals.length === 0 && (
+              <div className="p-4 enterprise-subsurface flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-neutral-400">This request has no approval stages.</span>
+                {selectedRequest.status === 'fulfillment' && (
+                  <button
+                    type="button"
+                    onClick={() => fulfillServiceRequest(selectedRequest.id)}
+                    className="min-h-[36px] px-3 py-1 bg-neutral-100 text-neutral-950 hover:bg-white font-bold transition-colors flex items-center gap-1.5"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Mark as fulfilled</span>
+                  </button>
+                )}
+              </div>
+            )}
             {selectedRequest.approvals.map((app, idx) => {
               const authCheck = canApproveRequestStage(app, selectedRequest.requesterEmail);
               const isPending = app.status === 'pending' && selectedRequest.status !== 'rejected';

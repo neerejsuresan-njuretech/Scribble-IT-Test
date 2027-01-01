@@ -1,0 +1,38 @@
+# SITE_ADDRESS is one or more host names separated by commas. Caddy gets and renews their certificates.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		X-Robots-Tag "noindex"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+
+	# Counters about the service are for the server itself, not for the internet.
+	handle /api/v1/metrics* {
+		respond 404
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 10MB
+		}
+		# Caddy replaces any X-Forwarded-For that a visitor sends, so the API's rate limits see the real address.
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

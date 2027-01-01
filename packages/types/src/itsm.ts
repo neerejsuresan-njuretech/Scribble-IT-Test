@@ -307,6 +307,8 @@ export interface Incident {
 export type RequestStatus = 'submitted' | 'manager_approved' | 'security_review' | 'fulfillment' | 'completed' | 'rejected';
 
 export interface RequestApproval {
+  /** Server record id, present when the record came from the backend. */
+  approvalId?: string;
   role: string;
   approver: string;
   approverEmail?: string;
@@ -359,6 +361,8 @@ export type ChangeStatus = 'draft' | 'cab_review' | 'scheduled' | 'implementatio
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 
 export interface CabVote {
+  /** Server record id, present when the record came from the backend. */
+  seatId?: string;
   member: string;
   memberEmail?: string;
   role: string;

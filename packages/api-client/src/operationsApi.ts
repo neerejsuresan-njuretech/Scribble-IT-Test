@@ -111,8 +111,57 @@ export function createOperationsApi(http: ScribbleHttpClient) {
       return http.request<IamRoleDto[]>('/iam/roles');
     },
 
+    async createIamRole(payload: {
+      slug: string;
+      name: string;
+      description?: string;
+      permission_scopes: string[];
+      mfa_required?: boolean;
+      sso_only?: boolean;
+    }): Promise<IamRoleDto> {
+      return http.request<IamRoleDto>('/iam/roles', { method: 'POST', body: payload });
+    },
+
+    async deleteIamRole(id: string): Promise<void> {
+      return http.request<void>(`/iam/roles/${id}`, { method: 'DELETE' });
+    },
+
     async listIamMembers(): Promise<IamMemberDto[]> {
       return http.request<IamMemberDto[]>('/iam/members');
+    },
+
+    async createIamMember(
+      organizationId: string,
+      payload: {
+        email: string;
+        full_name: string;
+        temporary_password: string;
+        portal_type: string;
+        role_slugs?: string[];
+        mfa_required?: boolean;
+      },
+    ): Promise<IamMemberDto> {
+      return http.request<IamMemberDto>(`/organizations/${organizationId}/members`, {
+        method: 'POST',
+        body: payload,
+      });
+    },
+
+    async removeIamMember(organizationId: string, userId: string): Promise<void> {
+      return http.request<void>(`/organizations/${organizationId}/members/${userId}`, { method: 'DELETE' });
+    },
+
+    async setIamMemberSuspended(userId: string, suspended: boolean): Promise<IamMemberDto> {
+      return http.request<IamMemberDto>(`/iam/members/${userId}/${suspended ? 'suspend' : 'restore'}`, {
+        method: 'PATCH',
+      });
+    },
+
+    async updateIamMemberRoles(userId: string, roleSlugs: string[]): Promise<IamMemberDto> {
+      return http.request<IamMemberDto>(`/iam/members/${userId}/roles`, {
+        method: 'PUT',
+        body: { role_slugs: roleSlugs },
+      });
     },
 
     async listIamDevices(): Promise<ManagedDeviceDto[]> {

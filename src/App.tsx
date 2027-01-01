@@ -98,6 +98,9 @@ import { EmployeeLoginPage } from './pages/auth/EmployeeLoginPage';
 import { EndUserLoginPage } from './pages/auth/EndUserLoginPage';
 import { IamLoginPage } from './pages/auth/IamLoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
+import { ServerLoginPage } from './pages/auth/ServerLoginPage';
+import { BrowserOnlyNotice, ServerDataPage } from './components/common/ServerModeNotices';
+import { SERVER_MODE } from './lib/serverMode';
 
 const ModuleGate: React.FC<{ moduleId: FreeITSMModuleId; label: string; children: React.ReactNode }> = ({
   moduleId, label, children
@@ -375,6 +378,24 @@ function MainApp() {
     }
   }, [location.pathname]);
 
+  // The app's own server has no public website: everything before sign-in is the sign-in itself.
+  if (SERVER_MODE && !authSession?.isAuthenticated) {
+    return (
+      <Routes>
+        <Route path="/login" element={<PortalGatewayPage />} />
+        <Route path="/login/admin" element={<ServerLoginPage key="super_admin" portal="super_admin" />} />
+        <Route path="/login/employee" element={<ServerLoginPage key="employee" portal="employee" />} />
+        <Route path="/login/iam" element={<ServerLoginPage key="iam" portal="iam" />} />
+        <Route path="/login/portal" element={<ServerLoginPage key="end_user" portal="end_user" />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  if (SERVER_MODE && /^\/(login|signup|welcome)/.test(location.pathname)) {
+    return <Navigate to={role === 'customer' ? '/portal' : '/'} replace />;
+  }
+
   if (location.pathname === '/welcome') {
     return <LandingWebsitePage />;
   }
@@ -533,6 +554,7 @@ function MainApp() {
 
         <main className="flex-1 min-w-0 overflow-y-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-5 pb-20 md:pb-6 max-w-full">
           <div className="max-w-[1680px] mx-auto w-full min-w-0">
+            <BrowserOnlyNotice />
             {role === 'customer' ? (
               <Routes>
                 <Route path="/portal" element={<CustomerPortal />} />
@@ -588,7 +610,7 @@ function MainApp() {
                 <Route path="/reports" element={<NavAccessGate navId="reports"><ReportsAuditPage /></NavAccessGate>} />
                 <Route path="/telephony" element={<NavAccessGate navId="telephony"><TelephonyModule /></NavAccessGate>} />
                 <Route path="/billing" element={<NavAccessGate navId="billing"><BillingModule /></NavAccessGate>} />
-                <Route path="/database" element={<SuperAdminOnlyGate label="Database & Sync"><DatabaseModule /></SuperAdminOnlyGate>} />
+                <Route path="/database" element={<SuperAdminOnlyGate label="Database & Sync">{SERVER_MODE ? <ServerDataPage /> : <DatabaseModule />}</SuperAdminOnlyGate>} />
                 <Route path="/portal" element={<CustomerPortal />} />
 
                 {/* Dedicated Form Pages (Permission + Module Gated via Shared Registry) */}
@@ -731,7 +753,7 @@ export default function App() {
             <MainApp />
           </HashRouter>
           <ToastViewport />
-          <VoluntarySupportBanner />
+          {!SERVER_MODE && <VoluntarySupportBanner />}
         </ITSMProvider>
       </MotionConfig>
     </ErrorBoundary>

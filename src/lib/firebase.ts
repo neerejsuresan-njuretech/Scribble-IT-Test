@@ -91,7 +91,7 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-void testConnection();
+if (import.meta.env.VITE_USE_BACKEND_API !== 'true') void testConnection();
 
 // Configure Google Auth Provider with Workspace scopes
 export const googleAuthProvider = new GoogleAuthProvider();

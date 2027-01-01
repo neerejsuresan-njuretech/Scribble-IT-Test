@@ -33,6 +33,12 @@ class RegisterRequest(BaseModel):
     company_name: str | None = Field(default=None, max_length=160)
     company_slug: str | None = Field(default=None, max_length=96, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     company_code: str | None = Field(default=None, max_length=48, pattern=r"^[A-Z0-9_-]+$")
+    setup_code: str | None = Field(default=None, max_length=128)
+
+
+class SetupStatusResponse(BaseModel):
+    needs_first_admin: bool
+    setup_code_required: bool
 
 
 class LoginRequest(BaseModel):

@@ -47,13 +47,27 @@ import {
   itsmApi,
   mapAssetDto,
   mapChangeDto,
+  mapCmdbRelationDto,
   mapIncidentDto,
+  mapInventoryItemDto,
+  mapKnowledgeDto,
   mapProblemDto,
   mapServiceRequestDto,
+  mapSoftwareLicenseDto,
   operationsApi,
   setOnSessionExpired,
 } from '../services/api';
 import { BackendSyncState, useBackendSyncBridge } from '../hooks/useBackendSyncBridge';
+import {
+  SERVER_MODE,
+  describeError,
+  emptySeedBundle,
+  mapMemberToAccount,
+  mapOrganizationToTenant,
+  mapRoleToPolicy,
+  policyIdToRoleSlug,
+  storageFor,
+} from '../lib/serverMode';
 import { isTauriDesktop } from '../desktop/runtime';
 import { sendDesktopNotification } from '../desktop/desktopBridge';
 
@@ -106,6 +120,7 @@ interface ITSMContextType {
   loginEmployeeDeviceSso: (email?: string, name?: string) => { ok: boolean; error?: string };
   loginViaGooglePortal: (portalType: AuthPortalType) => Promise<{ ok: boolean; error?: string }>;
   logoutSession: () => Promise<void>;
+  registerFirstAdmin: (payload: Parameters<typeof authApi.registerFirstAdmin>[0]) => Promise<{ ok: boolean; error?: string }>;
 
   // IAM Portal (Identities, Company IDs, Roles & Policies)
   iamPolicies: IamPolicy[];
@@ -204,6 +219,7 @@ interface ITSMContextType {
 
   createServiceRequest: (req: Partial<ServiceRequest>) => ServiceRequest;
   canApproveRequestStage: (approval: RequestApproval, requesterEmail?: string) => { allowed: boolean; reason: string; isSuperAdminOverride?: boolean };
+  fulfillServiceRequest: (requestId: string) => void;
   approveRequestStage: (requestId: string, roleName: string, approver: string, status: 'approved' | 'rejected', notes?: string) => { ok: boolean; error?: string };
   reassignRequestApprover: (requestId: string, roleName: string, accountId: string) => { ok: boolean; error?: string };
   createProblem: (prob: Partial<Problem>) => Problem;
@@ -326,11 +342,11 @@ interface ITSMContextType {
   importDatabaseJSON: (data: string) => boolean;
 }
 
-const STORAGE_KEY = 'SCRIBBLE_ITSM_DB_V5_ENTERPRISE';
+const STORAGE_KEY = SERVER_MODE ? 'SCRIBBLE_ITSM_SERVER_V1' : 'SCRIBBLE_ITSM_DB_V5_ENTERPRISE';
 
 function loadState<T>(suffix: string, fallback: T): T {
   try {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_${suffix}`);
+    const saved = storageFor(suffix).getItem(`${STORAGE_KEY}_${suffix}`);
     return saved ? JSON.parse(saved) : fallback;
   } catch {
     return fallback;
@@ -339,7 +355,7 @@ function loadState<T>(suffix: string, fallback: T): T {
 
 function safeSaveLocal(suffix: string, value: unknown): void {
   try {
-    localStorage.setItem(`${STORAGE_KEY}_${suffix}`, JSON.stringify(value));
+    storageFor(suffix).setItem(`${STORAGE_KEY}_${suffix}`, JSON.stringify(value));
   } catch (e) {
     console.warn(`LocalStorage save skipped for ${suffix}:`, e);
   }
@@ -350,19 +366,25 @@ const ITSMContext = createContext<ITSMContextType | undefined>(undefined);
 const DEFAULT_IAM_POLICIES: IamPolicy[] = CORE_IAM_POLICIES;
 
 export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const initialSeed = useMemo(() => generateEnterpriseSeedBundle(), []);
+  const initialSeed = useMemo(
+    () => (SERVER_MODE ? emptySeedBundle(generateEnterpriseSeedBundle()) : generateEnterpriseSeedBundle()),
+    []
+  );
 
   // Authentication, Portal Accounts & Company Device SSO Trust
-  const [authSession, setAuthSession] = useState<AuthSession | null>(() => loadState('AUTH_SESSION', null));
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
+    SERVER_MODE && !getAccessToken() ? null : loadState('AUTH_SESSION', null)
+  );
   const [authAccounts, setAuthAccounts] = useState<AuthAccount[]>(() => {
     const saved = loadState<AuthAccount[]>('AUTH_ACCOUNTS', []);
+    if (SERVER_MODE) return saved;
     if (saved.length === 0) return initialSeed.authAccounts;
     const hasIamTest = saved.some(a => a.portalType === 'iam');
     return hasIamTest ? saved : [...saved, DEFAULT_TEST_ENV_ACCOUNTS[2]];
   });
   const [allIamPolicies, setAllIamPolicies] = useState<IamPolicy[]>(() => {
     const saved = loadState<IamPolicy[]>('IAM_POLICIES', []);
-    return saved.length > 0 ? saved : initialSeed.iamPolicies;
+    return saved.length > 0 ? saved : SERVER_MODE ? DEFAULT_IAM_POLICIES : initialSeed.iamPolicies;
   });
   const [managedDevice, setManagedDevice] = useState<ManagedDeviceTrust | null>(() => loadState('MANAGED_DEVICE', null));
   const [deviceEnrollmentCodes, setDeviceEnrollmentCodes] = useState<DeviceEnrollmentCode[]>(() =>
@@ -522,6 +544,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const syncedHashesRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
+    // Firestore sync belongs to the browser edition. It must never copy the server's records to a Google account.
+    if (SERVER_MODE) return;
     const unsubscribe = initAuth(
       (user, token) => {
         setGoogleUser(user);
@@ -536,6 +560,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const performGoogleSignInWithFallback = async (): Promise<{ user: User; accessToken: string }> => {
+    if (SERVER_MODE) throw new Error('Google sign-in is not set up on this server.');
     try {
       return await googleSignIn(true);
     } catch (err: any) {
@@ -588,6 +613,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     portalType: AuthPortalType,
     data: { name: string; email: string; password: string; department?: string }
   ): { ok: boolean; error?: string } => {
+    if (SERVER_MODE) return { ok: false, error: 'Sign in with your account on this server.' };
     const cleanEmail = data.email.trim().toLowerCase();
     if (!cleanEmail || !data.password || !data.name.trim()) {
       const msg = 'Name, email, and password are required.';
@@ -654,6 +680,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     email: string,
     password: string
   ): { ok: boolean; error?: string } => {
+    if (SERVER_MODE) return { ok: false, error: 'Sign in with your account on this server.' };
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
       const msg = 'Email and password are required.';
@@ -721,6 +748,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginAsTestAccount = (portalType: AuthPortalType) => {
+    if (SERVER_MODE) return;
     const preset =
       DEFAULT_TEST_ENV_ACCOUNTS.find(a => a.portalType === portalType) ||
       DEFAULT_TEST_ENV_ACCOUNTS[0];
@@ -788,6 +816,11 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isIamPortal) {
       const err = 'Device enrollment verification codes can ONLY be generated through the IAM Portal.';
       showToast({ variant: 'error', title: 'IAM Portal Exclusive Action', description: err });
+      return { ok: false, error: err };
+    }
+    if (SERVER_MODE) {
+      const err = 'Sign-in with a managed device is not available on this server yet. Create a password account instead.';
+      showToast({ variant: 'error', title: 'Not available yet', description: err });
       return { ok: false, error: err };
     }
     const targetTenant = tenants.find(t => t.id === options.tenantId) || activeTenant;
@@ -1111,6 +1144,13 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await authApi.logout().catch(() => undefined);
     } else {
       clearAuthTokens();
+    }
+    if (SERVER_MODE) {
+      // Start clean, so nothing of this account stays in the page for the next person.
+      sessionStorage.clear();
+      window.location.hash = '#/login';
+      window.location.reload();
+      return;
     }
     setAuthSession(null);
     if (googleUser) {
@@ -1720,6 +1760,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hydrateFromBackend,
   } = useBackendSyncBridge();
 
+  const roleIdsRef = useRef<Record<string, string>>({});
+
   const applyHydratedBackendSnapshot = useCallback(
     (snapshot: Awaited<ReturnType<typeof hydrateFromBackend>>) => {
       if (!snapshot) return false;
@@ -1740,19 +1782,40 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           permissionSource: 'backend',
         };
       });
-      if (snapshot.incidents.length > 0) setAllIncidents(snapshot.incidents);
-      if (snapshot.requests.length > 0) setAllRequests(snapshot.requests);
-      if (snapshot.problems.length > 0) setAllProblems(snapshot.problems);
-      if (snapshot.changes.length > 0) setAllChanges(snapshot.changes);
-      if (snapshot.assets.length > 0) setAllAssets(snapshot.assets);
-      if (snapshot.cmdbRelations.length > 0) setAllCmdbRelations(snapshot.cmdbRelations);
-      if (snapshot.inventory.length > 0) setAllInventory(snapshot.inventory);
-      if (snapshot.softwareLicenses.length > 0) setAllSoftware(snapshot.softwareLicenses);
-      if (snapshot.kbArticles.length > 0) setAllKb(snapshot.kbArticles);
-      if (snapshot.auditLogs.length > 0) setAllAuditLogs(snapshot.auditLogs);
+      if (SERVER_MODE) {
+        const orgs = snapshot.organizations.map(mapOrganizationToTenant);
+        if (orgs.length > 0) setTenants(orgs);
+        setActiveTenantId(backendOrgId);
+        setAuthAccounts(snapshot.members.map(mapMemberToAccount));
+        if (snapshot.roles.length > 0) {
+          setAllIamPolicies(snapshot.roles.map(role => mapRoleToPolicy(role, backendOrgId)));
+          roleIdsRef.current = Object.fromEntries(snapshot.roles.map(role => [role.slug.toUpperCase(), role.id]));
+        }
+        if (snapshot.incomplete) {
+          showToast({
+            variant: 'warning',
+            title: 'Some records could not be loaded',
+            description: 'Reload the page to try again.',
+          });
+        }
+      }
+      // The server is the source of truth in server mode, so an empty list there is an empty list here.
+      const apply = <T,>(rows: T[], set: (rows: T[]) => void) => {
+        if (SERVER_MODE || rows.length > 0) set(rows);
+      };
+      apply(snapshot.incidents, setAllIncidents);
+      apply(snapshot.requests, setAllRequests);
+      apply(snapshot.problems, setAllProblems);
+      apply(snapshot.changes, setAllChanges);
+      apply(snapshot.assets, setAllAssets);
+      apply(snapshot.cmdbRelations, setAllCmdbRelations);
+      apply(snapshot.inventory, setAllInventory);
+      apply(snapshot.softwareLicenses, setAllSoftware);
+      apply(snapshot.kbArticles, setAllKb);
+      apply(snapshot.auditLogs, setAllAuditLogs);
       return true;
     },
-    [activeTenant.id]
+    [activeTenant.id, showToast]
   );
 
   const syncWithBackend = useCallback(async (): Promise<boolean> => {
@@ -1760,23 +1823,36 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return applyHydratedBackendSnapshot(snapshot);
   }, [hydrateFromBackend, applyHydratedBackendSnapshot]);
 
-  const loginWithBackendApi = useCallback(
-    async (
-      portalType: AuthPortalType,
-      email: string,
-      password: string,
-      organizationSlug?: string
-    ): Promise<{ ok: boolean; error?: string }> => {
-      if (!isBackendApiConfigured()) {
-        return { ok: false, error: 'FastAPI backend URL is not configured.' };
-      }
+  // A reload keeps the sign-in for the tab, so fetch the current records again.
+  const syncedOnLoadRef = useRef(false);
+  useEffect(() => {
+    if (!SERVER_MODE || syncedOnLoadRef.current) return;
+    syncedOnLoadRef.current = true;
+    if (getAccessToken()) void syncWithBackend();
+  }, [syncWithBackend]);
+
+  /**
+   * Sends a change to the server. If the server refuses it, says so and reloads the saved records,
+   * so the screen never keeps showing something that was not stored.
+   */
+  const reportUnsaved = (what: string) => (err: unknown) => {
+    if (!SERVER_MODE) return;
+    showToast({
+      variant: 'error',
+      title: `${what} was not saved`,
+      description: describeError(err),
+    });
+    void syncWithBackend();
+  };
+
+  const pushToServer = (what: string, call: () => Promise<unknown>) => {
+    if (isBackendApiConfigured() && getAccessToken()) call().catch(reportUnsaved(what));
+  };
+
+  const openBackendSession = useCallback(
+    async (signIn: () => Promise<{ organization_id: string }>): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const res = await authApi.login({
-          email,
-          password,
-          portal_type: portalType,
-          organization_slug: organizationSlug,
-        });
+        const res = await signIn();
         const me = await authApi.me();
         const resolvedOrgId = me.organization_id || res.organization_id || activeTenant.id;
         const mappedRole: Role =
@@ -1811,17 +1887,44 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         applyHydratedBackendSnapshot(snapshot);
         showToast({
           variant: 'success',
-          title: 'Connected to SCRIBBLE-IT Backend',
-          description: `Authenticated as ${me.email} (${me.permissions.length} backend-verified scopes).`,
+          title: SERVER_MODE ? 'Signed in' : 'Connected to SCRIBBLE-IT Backend',
+          description: SERVER_MODE
+            ? `Welcome, ${me.full_name}.`
+            : `Authenticated as ${me.email} (${me.permissions.length} backend-verified scopes).`,
         });
         return { ok: true };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Backend authentication failed.';
+        const msg = describeError(err);
         return { ok: false, error: msg };
       }
     },
     [activeTenant.id, hydrateFromBackend, applyHydratedBackendSnapshot]
   );
+
+  const loginWithBackendApi = useCallback(
+    async (
+      portalType: AuthPortalType,
+      email: string,
+      password: string,
+      organizationSlug?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (!isBackendApiConfigured()) {
+        return { ok: false, error: 'FastAPI backend URL is not configured.' };
+      }
+      return openBackendSession(() =>
+        authApi.login({
+          email,
+          password,
+          portal_type: portalType,
+          organization_slug: organizationSlug,
+        })
+      );
+    },
+    [openBackendSession]
+  );
+
+  const registerFirstAdmin: ITSMContextType['registerFirstAdmin'] = payload =>
+    openBackendSession(() => authApi.registerFirstAdmin(payload));
 
   // Native Desktop (Windows & macOS) notification bridge when authenticated with FastAPI backend inside Tauri
   useEffect(() => {
@@ -1871,9 +1974,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .then(snapshot => {
           applyHydratedBackendSnapshot(snapshot);
         })
-        .catch(() => {
-          // Non-UUID local tenant IDs remain isolated in standalone mode
-        });
+        .catch(reportUnsaved('The switch of company')); // Local ids stay isolated in standalone mode
     }
   };
 
@@ -1918,6 +2019,26 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdAt: new Date().toISOString()
     };
     setTenants(prev => [...prev, newTenant]);
+    if (SERVER_MODE) {
+      // The server gives the company its real id, so show it only after it is stored.
+      pushToServer('The company', () =>
+        authApi.createOrganization({
+          name: newTenant.name,
+          slug: newTenant.slug.replace(/^-+|-+$/g, ''),
+          company_code: (newTenant.companyCode || newTenant.slug).toUpperCase().replace(/[^A-Z0-9_-]/g, '-'),
+          domain: newTenant.domain,
+          plan: newTenant.plan,
+          region: newTenant.region,
+          timezone: newTenant.timezone,
+          currency: newTenant.currency,
+          primary_contact_email: newTenant.primaryContactEmail,
+          sla_targets: newTenant.slaTargets,
+          enabled_modules: newTenant.enabledModules,
+          preference_template: newTenant.preferenceTemplate,
+        }).then(() => syncWithBackend())
+      );
+      return newTenant;
+    }
     setActiveTenantId(id);
     showToast({ variant: 'success', title: 'Tenant Provisioned', description: `${newTenant.name} (${newTenant.companyCode}) is now active.` });
     return newTenant;
@@ -1963,9 +2084,36 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return newTenant;
   };
 
+  const saveTenant = (t: Tenant) =>
+    pushToServer('The company settings', () =>
+      authApi.updateOrganization(t.id, {
+        name: t.name,
+        domain: t.domain,
+        plan: t.plan,
+        region: t.region,
+        timezone: t.timezone,
+        currency: t.currency,
+        primary_contact_email: t.primaryContactEmail,
+        status: t.status,
+        sla_targets: t.slaTargets,
+        enabled_modules: t.enabledModules,
+        preference_template: t.preferenceTemplate,
+        portal_branding: { ...t.portalBranding, companyLogoDataUrl: t.companyLogoDataUrl || '' },
+      })
+    );
+
+  /** Applies a change to one company here and on the server. */
+  const changeTenant = (tenantId: string, change: (t: Tenant) => Tenant) => {
+    const current = tenants.find(t => t.id === tenantId);
+    if (!current) return;
+    const next = change(current);
+    setTenants(prev => prev.map(t => (t.id === tenantId ? next : t)));
+    saveTenant(next);
+  };
+
   const updateTenant = (tenantId: string, updates: Partial<Tenant>) => {
     if (!requireSuperAdmin('Update Company Details & SLA Configuration')) return;
-    setTenants(prev => prev.map(t => (t.id === tenantId ? { ...t, ...updates } : t)));
+    changeTenant(tenantId, t => ({ ...t, ...updates }));
     recordAudit('Multi-Tenant', 'UPDATE_TENANT', tenantId, 'Updated tenant configuration / preference template');
     showToast({ variant: 'success', title: 'Tenant Changes Saved', description: 'Tenant configuration and templates updated.' });
   };
@@ -1976,49 +2124,43 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updates: Partial<PortalBrandConfig>
   ) => {
     if (!requireSuperAdmin('Update Company Portal Branding & Logos')) return;
-    setTenants(prev =>
-      prev.map(t => {
-        if (t.id !== tenantId) return t;
-        const base = t.portalBranding || getDefaultTenantBranding(t.name);
-        const nextLogo =
-          updates.logoDataUrl !== undefined
-            ? updates.logoDataUrl
-            : base[portalKey].logoDataUrl;
-        return {
-          ...t,
-          companyLogoDataUrl:
-            !t.companyLogoDataUrl && nextLogo ? nextLogo : t.companyLogoDataUrl,
-          portalBranding: {
-            ...base,
-            [portalKey]: {
-              ...base[portalKey],
-              ...updates
-            }
+    changeTenant(tenantId, t => {
+      const base = t.portalBranding || getDefaultTenantBranding(t.name);
+      const nextLogo =
+        updates.logoDataUrl !== undefined
+          ? updates.logoDataUrl
+          : base[portalKey].logoDataUrl;
+      return {
+        ...t,
+        companyLogoDataUrl:
+          !t.companyLogoDataUrl && nextLogo ? nextLogo : t.companyLogoDataUrl,
+        portalBranding: {
+          ...base,
+          [portalKey]: {
+            ...base[portalKey],
+            ...updates
           }
-        };
-      })
-    );
+        }
+      };
+    });
     recordAudit('Tenant Branding', 'UPDATE_PORTAL_BRANDING', tenantId, `Updated ${portalKey} portal name/logo`);
     showToast({ variant: 'success', title: 'Portal Branding Saved', description: `Updated ${portalKey} portal branding.` });
   };
 
   const applyCompanyLogoToAllPortals = (tenantId: string, logoDataUrl: string) => {
     if (!requireSuperAdmin('Apply Company Logo Across Portals')) return;
-    setTenants(prev =>
-      prev.map(t => {
-        if (t.id !== tenantId) return t;
-        const base = t.portalBranding || getDefaultTenantBranding(t.name);
-        return {
-          ...t,
-          companyLogoDataUrl: logoDataUrl,
-          portalBranding: {
-            employees: { ...base.employees, logoDataUrl },
-            enduser: { ...base.enduser, logoDataUrl },
-            iam: { ...base.iam, logoDataUrl },
-          },
-        };
-      })
-    );
+    changeTenant(tenantId, t => {
+      const base = t.portalBranding || getDefaultTenantBranding(t.name);
+      return {
+        ...t,
+        companyLogoDataUrl: logoDataUrl,
+        portalBranding: {
+          employees: { ...base.employees, logoDataUrl },
+          enduser: { ...base.enduser, logoDataUrl },
+          iam: { ...base.iam, logoDataUrl },
+        },
+      };
+    });
     recordAudit('Tenant Branding', 'APPLY_COMPANY_LOGO', tenantId, logoDataUrl ? 'Applied company logo to all portals' : 'Cleared company logo across portals');
     showToast({
       variant: 'success',
@@ -2038,16 +2180,9 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleTenantModule = (tenantId: string, moduleId: FreeITSMModuleId) => {
     if (!requireSuperAdmin('Modify Tenant Module Availability')) return;
-    setTenants(prev => prev.map(t => {
-      if (t.id !== tenantId) return t;
-      const nextVal = !t.enabledModules[moduleId];
-      return {
-        ...t,
-        enabledModules: {
-          ...t.enabledModules,
-          [moduleId]: nextVal
-        }
-      };
+    changeTenant(tenantId, t => ({
+      ...t,
+      enabledModules: { ...t.enabledModules, [moduleId]: !t.enabledModules[moduleId] }
     }));
     recordAudit('Module Controls', 'TOGGLE_MODULE', moduleId, `Toggled availability for ${moduleId}`);
     showToast({ variant: 'info', title: 'Module Availability Saved', description: `Updated availability for ${moduleId}.` });
@@ -2103,6 +2238,29 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       mfaEnabled: Boolean(data.mfaEnabled),
       createdAt: new Date().toISOString()
     };
+    if (SERVER_MODE) {
+      if (data.password.length < 12) {
+        const err = 'Use a temporary password of at least 12 characters.';
+        showToast({ variant: 'error', title: 'IAM Creation Failed', description: err });
+        return { ok: false, error: err };
+      }
+      pushToServer('The account', () =>
+        operationsApi
+          .createIamMember(newAccount.tenantId || activeTenant.id, {
+            email: cleanEmail,
+            full_name: newAccount.name,
+            temporary_password: data.password,
+            portal_type: data.portalType,
+            role_slugs: newAccount.policyIds?.length ? newAccount.policyIds.map(policyIdToRoleSlug) : undefined,
+            mfa_required: newAccount.mfaEnabled,
+          })
+          .then(member => {
+            setAuthAccounts(prev => [mapMemberToAccount(member), ...prev]);
+            showToast({ variant: 'success', title: 'Account created', description: `${cleanEmail} can sign in now.` });
+          })
+      );
+      return { ok: true, account: { ...newAccount, password: '' } };
+    }
     setAuthAccounts(prev => [newAccount, ...prev]);
     recordAudit('IAM Portal', 'CREATE_IDENTITY', newAccount.id, `${newAccount.email} (${newAccount.companyId} · ${newAccount.role})`);
     showToast({ variant: 'success', title: `Identity Created: ${newAccount.id}`, description: `${newAccount.email} · ${newAccount.companyId}` });
@@ -2118,7 +2276,23 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showToast({ variant: 'error', title: 'Privilege Guard', description: 'Only Super Admin Portal can assign Super Admin role.' });
       return;
     }
+    if (SERVER_MODE && updates.status === undefined && updates.policyIds === undefined) {
+      showToast({
+        variant: 'info',
+        title: 'Not changed',
+        description: 'On this server, access follows the policies ticked for the account.',
+      });
+      return;
+    }
     setAuthAccounts(prev => prev.map(a => (a.id === id ? { ...a, ...updates } : a)));
+    if (updates.status !== undefined) {
+      pushToServer('The account status', () => operationsApi.setIamMemberSuspended(id, updates.status === 'suspended'));
+    }
+    if (updates.policyIds !== undefined) {
+      pushToServer('The account policies', () =>
+        operationsApi.updateIamMemberRoles(id, updates.policyIds!.map(policyIdToRoleSlug))
+      );
+    }
     recordAudit('IAM Portal', 'UPDATE_IDENTITY', id, 'Updated role, company ID, status, or policy assignments');
     showToast({ variant: 'success', title: `Identity Updated: ${id}`, description: 'IAM role, status, or policies saved.' });
   };
@@ -2128,7 +2302,9 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showToast({ variant: 'error', title: 'Access Denied', description: 'IAM Management clearance required.' });
       return;
     }
+    const organizationId = authAccounts.find(a => a.id === id)?.tenantId || activeTenant.id;
     setAuthAccounts(prev => prev.filter(a => a.id !== id));
+    pushToServer('The removed account', () => operationsApi.removeIamMember(organizationId, id));
     recordAudit('IAM Portal', 'DELETE_IDENTITY', id, 'Revoked IAM identity');
     showToast({ variant: 'info', title: `Identity Revoked: ${id}` });
   };
@@ -2148,6 +2324,22 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showToast({ variant: 'error', title: 'Access Denied', description: 'IAM Management clearance required.' });
       return newPolicy;
     }
+    if (SERVER_MODE) {
+      const slug = `pol-${newPolicy.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+      pushToServer('The policy', () =>
+        operationsApi
+          .createIamRole({
+            slug,
+            name: newPolicy.name,
+            description: newPolicy.description,
+            permission_scopes: newPolicy.permissions,
+            mfa_required: newPolicy.mfaRequired,
+            sso_only: newPolicy.ssoOnly,
+          })
+          .then(() => syncWithBackend())
+      );
+      return newPolicy;
+    }
     setAllIamPolicies(prev => [newPolicy, ...prev]);
     recordAudit('IAM Portal', 'CREATE_POLICY', newPolicy.id, newPolicy.name);
     showToast({ variant: 'success', title: `IAM Policy Created: ${newPolicy.id}`, description: newPolicy.name });
@@ -2157,6 +2349,11 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteIamPolicy = (id: string) => {
     if (!canManageIam()) {
       showToast({ variant: 'error', title: 'Access Denied', description: 'IAM Management clearance required.' });
+      return;
+    }
+    if (SERVER_MODE) {
+      const roleId = roleIdsRef.current[id];
+      if (roleId) pushToServer('The removed policy', () => operationsApi.deleteIamRole(roleId).then(() => syncWithBackend()));
       return;
     }
     setAllIamPolicies(prev => prev.filter(p => p.id !== id));
@@ -2294,9 +2491,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const mapped = mapIncidentDto(dto);
           setAllIncidents(prev => prev.map(item => (item.id === newInc.id ? mapped : item)));
         })
-        .catch(() => {
-          // Local optimistic record stays visible if backend call fails transiently
-        });
+        .catch(reportUnsaved('The incident'));
     }
     recordAudit('Incidents', 'CREATE', id, `${newInc.priority} ${newInc.title} -> ${resolvedGroup}`);
     showToast({ variant: 'success', title: `Incident Created: ${id}`, description: `${newInc.priority} · ${resolvedGroup} · ${newInc.title}` });
@@ -2429,7 +2624,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : status === 'closed'
             ? itsmApi.closeIncident(id, note)
             : itsmApi.updateIncident(id, { status, note });
-      apiCall.catch(() => undefined);
+      apiCall.catch(reportUnsaved('The incident update'));
     }
     recordAudit('Incidents', 'STATUS_CHANGE', id, `Moved to ${status}`);
     showToast({ variant: 'success', title: `Incident Updated: ${id}`, description: `State changed to ${status.replace('_', ' ')}` });
@@ -2451,7 +2646,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }));
     if (isBackendApiConfigured() && getAccessToken()) {
-      itsmApi.assignIncident(id, { assignee_name: assignee }).catch(() => undefined);
+      itsmApi.assignIncident(id, { assignee_name: assignee }).catch(reportUnsaved('The assignment'));
     }
     recordAudit('Incidents', 'ASSIGN', id, `Assigned to ${assignee}`);
     showToast({ variant: 'success', title: `Incident Assigned: ${id}`, description: `Owner: ${assignee}` });
@@ -2471,12 +2666,16 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ]
       };
     }));
+    const loggedBefore = allIncidents.find(inc => inc.id === id)?.timeLoggedMins || 0;
+    pushToServer('The logged time', () =>
+      itsmApi.updateIncident(id, { time_logged_mins: loggedBefore + mins, note: `Logged +${mins} minutes.` })
+    );
   };
 
   const setIncidentCsat = (id: string, score: number) => {
     setAllIncidents(prev => prev.map(inc => (inc.id === id ? { ...inc, csatScore: score } : inc)));
     if (isBackendApiConfigured() && getAccessToken()) {
-      itsmApi.updateIncident(id, { csat_score: score }).catch(() => undefined);
+      itsmApi.updateIncident(id, { csat_score: score }).catch(reportUnsaved('Your feedback'));
     }
     recordAudit('Incidents', 'CSAT_RATED', id, `CSAT score ${score}/5 recorded`);
     showToast({ variant: 'success', title: `Feedback Recorded (${score}/5)`, description: `Thank you for rating ticket ${id}.` });
@@ -2551,7 +2750,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const mapped = mapServiceRequestDto(dto);
           setAllRequests(prev => prev.map(item => (item.id === newReq.id ? mapped : item)));
         })
-        .catch(() => undefined);
+        .catch(reportUnsaved('The request'));
     }
     recordAudit('Service Requests', 'CREATE', id, newReq.catalogItemName);
     showToast({ variant: 'success', title: `Request Submitted: ${id}`, description: newReq.catalogItemName });
@@ -2594,6 +2793,12 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       allowed: false,
       reason: `Restricted to designated approver ${approval.approver} or Super Admin.`,
     };
+  };
+
+  const fulfillServiceRequest = (requestId: string) => {
+    setAllRequests(prev => prev.map(r => (r.id === requestId ? { ...r, status: 'completed', currentStage: 4 } : r)));
+    pushToServer('The fulfilment', () => itsmApi.fulfillRequest(requestId, 'Fulfilled from the service desk'));
+    recordAudit('Service Requests', 'FULFILL', requestId, 'Marked as fulfilled');
   };
 
   const approveRequestStage = (
@@ -2655,6 +2860,22 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { ...req, status: nextStatus, currentStage: nextStage, approvals: newApprovals };
     }));
+    if (targetStage.approvalId) {
+      pushToServer('The approval', () =>
+        itsmApi
+          .decideRequestApproval(requestId, targetStage.approvalId!, {
+            decision: status,
+            note: notes,
+            ...(targetStage.approverEmail?.toLowerCase() !== currentUser.email.toLowerCase() && check.isSuperAdminOverride
+              ? { override: true, override_reason: notes && notes.trim().length >= 5 ? notes : 'Decided from the Super Admin portal' }
+              : {}),
+          })
+          .then(dto => {
+            const mapped = mapServiceRequestDto(dto);
+            setAllRequests(prev => prev.map(item => (item.id === requestId ? mapped : item)));
+          })
+      );
+    }
     recordAudit('Service Requests', status.toUpperCase(), requestId, `${roleName} stage ${status} by ${actorLabel}`);
     showToast({
       variant: status === 'approved' ? 'success' : 'warning',
@@ -2731,12 +2952,13 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           severity: newProb.severity,
           root_cause_analysis: newProb.rootCauseAnalysis,
           workaround: newProb.workaround,
+          ...(SERVER_MODE ? { linked_incident_ids: newProb.linkedIncidentIds } : {}),
         })
         .then(dto => {
           const mapped = mapProblemDto(dto);
           setAllProblems(prev => prev.map(item => (item.id === newProb.id ? mapped : item)));
         })
-        .catch(() => undefined);
+        .catch(reportUnsaved('The problem'));
     }
     recordAudit('Problems', 'CREATE', id, newProb.title);
     showToast({ variant: 'success', title: `Problem Created: ${id}`, description: newProb.title });
@@ -2745,6 +2967,20 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProblem = (id: string, updates: Partial<Problem>) => {
     setAllProblems(prev => prev.map(p => (p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p)));
+    const payload = Object.fromEntries(
+      Object.entries({
+        title: updates.title,
+        description: updates.description,
+        status: updates.status,
+        severity: updates.severity,
+        root_cause_analysis: updates.rootCauseAnalysis,
+        workaround: updates.workaround,
+        permanent_solution: updates.permanentSolution,
+        linked_change_id: updates.linkedChangeId,
+        is_known_error: updates.isKnownError,
+      }).filter(([, value]) => value !== undefined)
+    );
+    pushToServer('The problem', () => itsmApi.updateProblem(id, payload));
     showToast({ variant: 'success', title: `Problem Saved: ${id}` });
   };
 
@@ -2803,7 +3039,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const mapped = mapChangeDto(dto);
           setAllChanges(prev => prev.map(item => (item.id === newChg.id ? mapped : item)));
         })
-        .catch(() => undefined);
+        .catch(reportUnsaved('The change'));
     }
     recordAudit('Change (CAB)', 'CREATE', id, newChg.title);
     showToast({ variant: 'success', title: `Change Request Created: ${id}`, description: newChg.title });
@@ -2903,6 +3139,22 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ]
       };
     }));
+    if (targetVote.seatId) {
+      pushToServer('The CAB vote', () =>
+        itsmApi
+          .castCabVote(changeId, targetVote.seatId!, {
+            vote: vote === 'approved' ? 'approve' : 'reject',
+            comment: notes,
+            ...(targetVote.memberEmail?.toLowerCase() !== currentUser.email.toLowerCase() && check.isSuperAdminOverride
+              ? { override: true, override_reason: notes && notes.trim().length >= 5 ? notes : 'Voted from the Super Admin portal' }
+              : {}),
+          })
+          .then(dto => {
+            const mapped = mapChangeDto(dto);
+            setAllChanges(prev => prev.map(item => (item.id === changeId ? mapped : item)));
+          })
+      );
+    }
     recordAudit('Change (CAB)', `CAB_${vote.toUpperCase()}`, changeId, `Vote by ${actorLabel} (${roleName})`);
     showToast({ variant: vote === 'approved' ? 'success' : 'warning', title: `CAB Vote Recorded: ${changeId}`, description: `${actorLabel} voted ${vote.toUpperCase()}` });
     return { ok: true };
@@ -2968,6 +3220,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ]
       };
     }));
+    pushToServer('The change status', () => itsmApi.transitionChangeStatus(id, status));
     showToast({ variant: 'success', title: `Change Status Updated: ${id}`, description: `Moved to ${status}` });
   };
 
@@ -2999,7 +3252,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
             action: entry.action,
             note,
           })
-          .catch(() => undefined);
+          .catch(reportUnsaved('The note'));
       }
     } else {
       setAllChanges(prev => prev.map(chg => chg.id === recordId ? { ...chg, updatedAt: now, activityLog: [entry, ...(chg.activityLog || [])] } : chg));
@@ -3052,7 +3305,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const mapped = mapAssetDto(dto);
           setAllAssets(prev => prev.map(item => (item.id === newAsset.id ? mapped : item)));
         })
-        .catch(() => undefined);
+        .catch(reportUnsaved('The asset'));
     }
     recordAudit('CMDB Assets', 'CREATE', id, newAsset.name);
     showToast({ variant: 'success', title: `Asset Registered: ${id}`, description: `${newAsset.assetTag} · ${newAsset.name}` });
@@ -3067,7 +3320,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           status,
           ...(assignedTo !== undefined ? { assigned_to_name: assignedTo } : {}),
         })
-        .catch(() => undefined);
+        .catch(reportUnsaved('The asset update'));
     }
     showToast({ variant: 'success', title: `Asset Updated: ${id}`, description: `Status: ${status.replace('_', ' ')}` });
   };
@@ -3082,6 +3335,19 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       criticality: rel.criticality || 'standard'
     };
     setAllCmdbRelations(prev => [newRel, ...prev]);
+    pushToServer('The dependency', () =>
+      cmdbApi
+        .createCmdbRelation({
+          source_asset_id: newRel.sourceId,
+          target_asset_id: newRel.targetId,
+          relation_type: newRel.relationType,
+          criticality: newRel.criticality,
+        })
+        .then(dto => {
+          const mapped = mapCmdbRelationDto(dto);
+          setAllCmdbRelations(prev => prev.map(item => (item.id === newRel.id ? mapped : item)));
+        })
+    );
     recordAudit('CMDB Map', 'LINK_CI', newRel.id, `${newRel.sourceId} ${newRel.relationType} ${newRel.targetId}`);
     showToast({ variant: 'success', title: 'CMDB Dependency Linked', description: `${newRel.sourceId} → ${newRel.targetId}` });
     return newRel;
@@ -3089,11 +3355,13 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeCmdbRelation = (id: string) => {
     setAllCmdbRelations(prev => prev.filter(r => r.id !== id));
+    pushToServer('The removed dependency', () => cmdbApi.deleteCmdbRelation(id));
   };
 
   // Inventory & Software
   const updateInventoryQuantity = (id: string, delta: number) => {
     setAllInventory(prev => prev.map(item => item.id === id ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item));
+    pushToServer('The stock change', () => cmdbApi.adjustInventory(id, delta));
   };
 
   const createInventoryItem = (item: Partial<InventoryItem>): InventoryItem => {
@@ -3111,6 +3379,22 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastRestocked: new Date().toISOString().split('T')[0]
     };
     setAllInventory(prev => [newItem, ...prev]);
+    pushToServer('The stock item', () =>
+      cmdbApi
+        .createInventoryItem({
+          sku: newItem.sku,
+          name: newItem.name,
+          category: newItem.category,
+          quantity: newItem.quantity,
+          min_threshold: newItem.minThreshold,
+          unit_cost: newItem.unitCost,
+          location: newItem.location,
+        })
+        .then(dto => {
+          const mapped = mapInventoryItemDto(dto);
+          setAllInventory(prev => prev.map(row => (row.id === newItem.id ? mapped : row)));
+        })
+    );
     recordAudit('Inventory', 'CREATE', id, newItem.name);
     showToast({ variant: 'success', title: `Inventory Added: ${id}`, description: newItem.name });
     return newItem;
@@ -3135,6 +3419,22 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       complianceStatus: usedSeats > totalSeats ? 'over_allocated' : 'compliant'
     };
     setAllSoftware(prev => [newSw, ...prev]);
+    pushToServer('The licence', () =>
+      cmdbApi
+        .createSoftwareLicense({
+          name: newSw.name,
+          vendor: newSw.vendor,
+          version: newSw.version,
+          license_type: newSw.licenseType,
+          total_seats: newSw.totalSeats,
+          used_seats: newSw.usedSeats,
+          annual_cost: newSw.annualCost,
+        })
+        .then(dto => {
+          const mapped = mapSoftwareLicenseDto(dto);
+          setAllSoftware(prev => prev.map(row => (row.id === newSw.id ? mapped : row)));
+        })
+    );
     recordAudit('Software SAM', 'CREATE', id, newSw.name);
     showToast({ variant: 'success', title: `Software License Added: ${id}`, description: newSw.name });
     return newSw;
@@ -3150,6 +3450,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         complianceStatus: usedSeats > sw.totalSeats ? 'over_allocated' : 'compliant'
       };
     }));
+    pushToServer('The seat change', () => cmdbApi.adjustSoftwareSeats(id, delta));
   };
 
   // Tasks (Kanban)
@@ -3240,6 +3541,20 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updatedAt: new Date().toISOString().split('T')[0]
     };
     setAllKb(prev => [newKb, ...prev]);
+    pushToServer('The article', () =>
+      operationsApi
+        .createKnowledge({
+          title: newKb.title,
+          category: newKb.category,
+          visibility: newKb.visibility,
+          tags: newKb.tags,
+          content: newKb.content,
+        })
+        .then(dto => {
+          const mapped = mapKnowledgeDto(dto);
+          setAllKb(prev => prev.map(row => (row.id === newKb.id ? mapped : row)));
+        })
+    );
     recordAudit('Knowledge Base', 'PUBLISH', id, newKb.title);
     showToast({ variant: 'success', title: `KB Article Published: ${id}`, description: newKb.title });
     return newKb;
@@ -3247,6 +3562,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const voteKbHelpful = (id: string) => {
     setAllKb(prev => prev.map(k => (k.id === id ? { ...k, helpfulVotes: k.helpfulVotes + 1 } : k)));
+    pushToServer('Your vote', () => operationsApi.voteKnowledgeHelpful(id));
   };
 
   // Contracts & RFP
@@ -3955,6 +4271,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Reload Full Preloaded Enterprise Seed Dataset
   const loadEnterpriseSeedData = () => {
+    if (SERVER_MODE) return;
     const seed = generateEnterpriseSeedBundle();
     setTenants(seed.tenants);
     setActiveTenantId(seed.tenants[0].id);
@@ -3996,6 +4313,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Reset to Blank Workspace (Super Admin Exclusive)
   const resetDatabase = () => {
+    if (SERVER_MODE) return;
     if (!requireSuperAdmin('Reset Workspace Database')) return;
     localStorage.clear();
     setTenants([DEFAULT_BLANK_TENANT]);
@@ -4075,6 +4393,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const importDatabaseJSON = (jsonStr: string): boolean => {
+    if (SERVER_MODE) return false;
     if (!requireSuperAdmin('Import Database Snapshot')) return false;
     try {
       const data = JSON.parse(jsonStr);
@@ -4115,13 +4434,13 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         iamPolicies, createIamIdentity, updateIamIdentity, deleteIamIdentity, createIamPolicy, deleteIamPolicy, hasPermission,
         googleUser, googleToken, loginWithGoogle, loginWithGooglePortal, logoutGoogle, isFirebaseConnected,
         cloudSyncStatus, lastCloudSyncAt, cloudSyncError, forceCloudSync,
-        backendSyncStatus, lastBackendSyncAt, backendSyncError, isBackendApiMode, syncWithBackend, loginWithBackendApi,
+        backendSyncStatus, lastBackendSyncAt, backendSyncError, isBackendApiMode, syncWithBackend, loginWithBackendApi, registerFirstAdmin,
         incidents, requests, problems, changes, assets, inventory, calls, invoices, activeCall,
         softwareLicenses, tasks, projects, kbArticles, contracts, domains, statusComponents,
         morningChecks, calendarEvents, warRooms, lmsCourses, wikiPages, processMaps,
         customForms, cmdbRelations, auditLogs, workflows, ticketWorkflows,
         createIncident, updateIncidentStatus, assignIncident, logIncidentTime, setIncidentCsat, attachIncidentFile, simulateEmailToTicket,
-        createServiceRequest, canApproveRequestStage, approveRequestStage, reassignRequestApprover, createProblem, updateProblem,
+        createServiceRequest, fulfillServiceRequest, canApproveRequestStage, approveRequestStage, reassignRequestApprover, createProblem, updateProblem,
         createChangeRequest, canVoteCab, voteCab, reassignCabVoter, updateChangeStatus, addRecordActivity,
         createAsset, updateAssetStatus, addCmdbRelation, removeCmdbRelation,
         updateInventoryQuantity, createInventoryItem, createSoftwareLicense, adjustSoftwareSeats,

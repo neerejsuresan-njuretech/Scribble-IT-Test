@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -99,6 +100,12 @@ class AuthService:
     """
 
     @staticmethod
+    async def any_user_exists(db: AsyncSession) -> bool:
+        await enable_transaction_platform_lookup(db)
+        count = await db.execute(select(func.count(User.id)).where(User.deleted_at.is_(None)))
+        return int(count.scalar_one()) > 0
+
+    @staticmethod
     async def register(
         db: AsyncSession,
         *,
@@ -114,6 +121,17 @@ class AuthService:
 
         await enable_transaction_platform_lookup(db)
 
+        # Determine first-run platform bootstrap state (never via hardcoded email)
+        is_first_user = not await AuthService.any_user_exists(db)
+        if not is_first_user and not settings.allow_open_registration:
+            raise AuthorizationError(
+                "Self-registration is turned off. Ask an administrator to create your account."
+            )
+        if is_first_user and settings.setup_code is not None:
+            supplied = (getattr(payload, "setup_code", None) or "").strip()
+            if not hmac.compare_digest(supplied.encode(), settings.setup_code.encode()):
+                raise AuthorizationError("The setup code is not correct.")
+
         existing_user = (
             await db.execute(
                 select(User).where(User.email == email_norm, User.deleted_at.is_(None))
@@ -121,16 +139,6 @@ class AuthService:
         ).scalar_one_or_none()
         if existing_user is not None:
             raise ConflictError("An account with this email address already exists.")
-
-        # Determine first-run platform bootstrap state (never via hardcoded email)
-        active_user_count = int(
-            (
-                await db.execute(
-                    select(func.count(User.id)).where(User.deleted_at.is_(None))
-                )
-            ).scalar_one()
-        )
-        is_first_user = active_user_count == 0
 
         # Resolve target organization
         org: Organization | None = None

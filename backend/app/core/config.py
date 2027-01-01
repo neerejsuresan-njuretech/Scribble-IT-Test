@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DISALLOWED_PRODUCTION_DB_USERS = frozenset(
     {"postgres", "superuser", "rdsadmin", "cloudsqlsuperuser", "azure_pg_admin", "root"}
@@ -59,7 +59,8 @@ class Settings(BaseSettings):
     redis_max_connections: int = Field(default=25, ge=1, le=500)
 
     # Security & HTTP controls
-    cors_allowed_origins: list[str] = Field(
+    # NoDecode: environment values may be comma-separated; parse_string_list_setting handles both forms.
+    cors_allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
     )
     allow_tauri_webview_origins: bool = Field(
@@ -72,9 +73,25 @@ class Settings(BaseSettings):
     deployment_mode: Literal["cloud", "self_hosted"] = Field(default="cloud")
     instance_name: str = Field(default="Scribble-IT Enterprise")
     public_api_url: str | None = Field(default=None)
-    allowed_native_app_ids: list[str] = Field(default_factory=list)
+    allowed_native_app_ids: Annotated[list[str], NoDecode] = Field(default_factory=list)
     min_desktop_app_version: str = Field(default="1.0.0")
     min_mobile_app_version: str = Field(default="1.0.0")
+
+    # Who may create accounts without an administrator. The very first account is always allowed
+    # so a fresh installation can be bootstrapped. Turn both off on servers open to the internet.
+    allow_open_registration: bool = Field(
+        default=True,
+        description="Allow POST /auth/register to add new users to an existing organization.",
+    )
+    allow_self_serve_signup: bool = Field(
+        default=True,
+        description="Allow POST /billing/signup to create new organizations.",
+    )
+
+    bootstrap_setup_code: SecretStr | None = Field(
+        default=None,
+        description="When set, creating the first administrator requires this one-time code.",
+    )
 
     # Authentication cryptography foundations
     jwt_secret_key: SecretStr = Field(
@@ -228,6 +245,12 @@ class Settings(BaseSettings):
                 )
 
         return self
+
+    @property
+    def setup_code(self) -> str | None:
+        """The first-administrator code, or None when it is unset or blank."""
+        code = self.bootstrap_setup_code.get_secret_value().strip() if self.bootstrap_setup_code else ""
+        return code or None
 
     @property
     def effective_cors_allowed_origins(self) -> list[str]:

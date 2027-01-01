@@ -1,0 +1,143 @@
+# ScribbleIT on one small server (sized for 1 CPU and 6 GB of memory).
+# setup.sh writes the settings file and runs this. Only Caddy is reachable from outside.
+name: scribbleit
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  image: scribbleit-backend
+  restart: unless-stopped
+  logging: *logging
+  environment: &app-env
+    APP_ENV: production
+    DEPLOYMENT_MODE: self_hosted
+    LOG_JSON: "true"
+    LOG_LEVEL: INFO
+    ENABLE_OPENAPI_DOCS: "false"
+    DATABASE_URL: postgresql+asyncpg://scribble_app:${POSTGRES_APP_PASSWORD:?}@postgres:5432/scribble_it
+    MIGRATION_DATABASE_URL: postgresql+psycopg://scribble_migrator:${POSTGRES_MIGRATOR_PASSWORD:?}@postgres:5432/scribble_it
+    REDIS_URL: redis://redis:6379/0
+    CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGINS:?}
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
+    INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:?}
+    BOOTSTRAP_SETUP_CODE: ${BOOTSTRAP_SETUP_CODE:?}
+    ALLOW_OPEN_REGISTRATION: ${ALLOW_OPEN_REGISTRATION:-false}
+    ALLOW_SELF_SERVE_SIGNUP: ${ALLOW_SELF_SERVE_SIGNUP:-false}
+    UPLOAD_STORAGE_DIR: /var/lib/scribble-it/uploads
+    # Optional keys. Empty means the feature stays off.
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+    TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+    TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+    TELEPHONY_WEBHOOK_SECRET: ${TELEPHONY_WEBHOOK_SECRET:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=1GB", "-c", "max_connections=100"]
+    environment:
+      POSTGRES_DB: scribble_it
+      POSTGRES_USER: postgres_bootstrap
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      POSTGRES_MIGRATOR_USER: scribble_migrator
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?}
+      POSTGRES_APP_USER: scribble_app
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      # Over TCP on purpose: during its first start PostgreSQL answers on the socket before it is ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres_bootstrap -d scribble_it"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1536m
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+
+  migrator:
+    <<: *app
+    build:
+      context: ../../backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips=*"]
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/var/lib/scribble-it/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    mem_limit: 1g
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.runner"]
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    # The image's own check asks the API, which this container does not run.
+    healthcheck:
+      disable: true
+    mem_limit: 512m
+
+  web:
+    image: scribbleit-web
+    build:
+      context: ../..
+      dockerfile: infrastructure/server/Dockerfile.web
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 256m
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads_data:
+  caddy_data:
+  caddy_config:

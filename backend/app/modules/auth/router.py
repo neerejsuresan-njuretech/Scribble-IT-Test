@@ -25,6 +25,7 @@ from app.modules.auth.schemas import (
     RegisterRequest,
     ResetPasswordRequest,
     SessionListResponse,
+    SetupStatusResponse,
     TokenResponse,
     UserSessionOut,
     VerifyEmailRequest,
@@ -82,6 +83,18 @@ def _build_token_response(
         mfa_enrolled=mfa_enrolled,
         device_managed=session_row.device_id is not None,
         email_verified=user.email_verified,
+    )
+
+
+@router.get("/setup-status", response_model=SetupStatusResponse)
+async def setup_status(
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+) -> SetupStatusResponse:
+    needs_first_admin = not await AuthService.any_user_exists(db)
+    return SetupStatusResponse(
+        needs_first_admin=needs_first_admin,
+        setup_code_required=needs_first_admin and settings.setup_code is not None,
     )
 
 
@@ -384,6 +397,9 @@ async def get_me(
         "portal_type": principal.portal_type,
         "clearance_tier": principal.clearance_tier,
         "is_platform_super_admin": principal.is_platform_super_admin,
+        # The web and mobile clients read these two to decide what to show.
+        "is_super_admin": principal.is_super_admin,
+        "is_iam_portal": principal.portal_type == "iam",
         "permissions": sorted(principal.permissions),
         "sso_only": principal.sso_only,
         "mfa_required": principal.mfa_required,
