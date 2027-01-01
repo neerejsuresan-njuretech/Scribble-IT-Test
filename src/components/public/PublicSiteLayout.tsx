@@ -30,6 +30,7 @@ const PRIMARY_NAV_ITEMS = [
   { label: 'Overview', to: '/' },
   { label: 'Our Story', to: '/story' },
   { label: 'Capabilities', to: '/features' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Downloads', to: '/downloads' },
   { label: 'Docs', to: '/docs' },
 ];
@@ -129,14 +130,13 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
               Sign In
             </Link>
 
-            <button
-              type="button"
-              onClick={handleExplorePlatform}
+            <Link
+              to="/signup"
               className="px-4 py-2 min-h-[40px] bg-[#0A84FF] hover:bg-[#0066CC] text-white text-xs sm:text-sm font-semibold rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
             >
-              <span>Explore Platform</span>
+              <span>Start Free Trial</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-            </button>
+            </Link>
 
             <button
               type="button"

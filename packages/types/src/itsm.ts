@@ -156,16 +156,78 @@ export interface TenantPreferenceTemplate {
   portalBannerTitle: string;
 }
 
+export type SaasPlanCode = 'community' | 'starter' | 'growth' | 'enterprise';
+export type BillingCycle = 'monthly' | 'annual';
+export type BillingCurrency = 'INR' | 'USD';
+export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'cancelled' | 'paused';
+
+export interface SubscriptionPlanDefinition {
+  code: SaasPlanCode;
+  name: string;
+  tagline: string;
+  description: string;
+  edition: 'self_hosted' | 'cloud';
+  monthlyPriceInr: number; // major units (₹) for UI display
+  annualPriceInr: number;  // total per year (₹)
+  monthlyPriceUsd: number; // major units ($) for UI display
+  annualPriceUsd: number;  // total per year ($)
+  seatLimit: number;       // -1 = unlimited
+  maxAssets: number;       // -1 = unlimited
+  maxDailyAiCalls: number;
+  maxStorageGb: number;    // -1 = unlimited
+  slaUptimePercent: string;
+  includedModules: Partial<Record<FreeITSMModuleId, boolean>>;
+  features: string[];
+  isPopular?: boolean;
+  ctaLabel: string;
+}
+
+export interface TenantSubscription {
+  tenantId: string;
+  planCode: SaasPlanCode;
+  billingCycle: BillingCycle;
+  currency: BillingCurrency;
+  status: SubscriptionStatus;
+  seatLimit: number;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  trialEndsAt?: string | null;
+  cancelAtPeriodEnd: boolean;
+  razorpaySubscriptionId?: string | null;
+  razorpayCustomerId?: string | null;
+  updatedAt: string;
+}
+
+export interface PaymentTransactionRecord {
+  id: string;
+  tenantId: string;
+  invoiceNumber: string;
+  planCode: SaasPlanCode;
+  billingCycle: BillingCycle;
+  subtotalMinor: number;
+  taxMinor: number;
+  amountMinor: number;
+  currency: BillingCurrency;
+  status: 'created' | 'authorized' | 'captured' | 'failed' | 'refunded';
+  paymentProvider: 'razorpay' | 'sandbox';
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  description: string;
+  billingEmail: string;
+  paidAt?: string;
+  createdAt: string;
+}
+
 export interface Tenant {
   id: string;
   name: string;
   slug: string;
   companyCode?: string;
   domain: string;
-  plan: 'Enterprise' | 'Managed MSP' | 'Dedicated';
+  plan: 'Community' | 'Starter' | 'Growth' | 'Enterprise' | 'Managed MSP' | 'Dedicated';
   region: string;
   timezone: string;
-  currency: 'USD' | 'GBP' | 'EUR';
+  currency: 'INR' | 'USD' | 'GBP' | 'EUR';
   primaryContactEmail: string;
   status: 'active' | 'suspended';
   slaTargets: {
@@ -178,6 +240,7 @@ export interface Tenant {
   preferenceTemplate: TenantPreferenceTemplate;
   companyLogoDataUrl?: string;
   portalBranding?: TenantPortalBranding;
+  subscription?: TenantSubscription;
   createdAt: string;
 }
 

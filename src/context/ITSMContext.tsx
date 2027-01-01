@@ -66,6 +66,7 @@ interface ITSMContextType {
   activeTenant: Tenant;
   switchTenant: (tenantId: string) => void;
   createTenant: (data: Partial<Tenant>) => Tenant;
+  provisionSignupTenant: (data: Partial<Tenant>) => Tenant;
   updateTenant: (tenantId: string, updates: Partial<Tenant>) => void;
   toggleTenantModule: (tenantId: string, moduleId: FreeITSMModuleId) => void;
   isModuleEnabled: (moduleId: FreeITSMModuleId) => boolean;
@@ -1913,11 +1914,52 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         portalBannerTitle: `${(data.name || slug).toUpperCase()} SUPPORT`
       },
       portalBranding: hydratedBranding,
+      subscription: data.subscription,
       createdAt: new Date().toISOString()
     };
     setTenants(prev => [...prev, newTenant]);
     setActiveTenantId(id);
     showToast({ variant: 'success', title: 'Tenant Provisioned', description: `${newTenant.name} (${newTenant.companyCode}) is now active.` });
+    return newTenant;
+  };
+
+  const provisionSignupTenant = (data: Partial<Tenant>): Tenant => {
+    const slug = (data.slug || data.name || 'new-workspace').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const id = data.subscription?.tenantId || `tenant-${slug}-${Math.floor(100 + Math.random() * 900)}`;
+    const tenantDisplayName = data.name || 'New Cloud Workspace';
+    const defaultBranding = getDefaultTenantBranding(tenantDisplayName);
+    const newTenant: Tenant = {
+      id,
+      name: tenantDisplayName,
+      slug,
+      companyCode: data.companyCode || `ORG-${slug.toUpperCase().slice(0, 6)}`,
+      domain: data.domain || `${slug}.io`,
+      plan: data.plan || 'Growth',
+      region: data.region || 'asia-south1',
+      timezone: data.timezone || 'Asia/Kolkata',
+      currency: data.currency || 'INR',
+      primaryContactEmail: data.primaryContactEmail || `admin@${slug}.io`,
+      status: 'active',
+      companyLogoDataUrl: data.companyLogoDataUrl || '',
+      slaTargets: data.slaTargets || { P1: 1, P2: 4, P3: 24, P4: 72 },
+      enabledModules: data.enabledModules || createAllEnabledModules(),
+      preferenceTemplate: data.preferenceTemplate || {
+        dateFormat: 'YYYY-MM-DD',
+        defaultQueue: 'Service Desk Triage Pool',
+        autoAssignRota: true,
+        requireCabForNormalChange: true,
+        portalBannerTitle: `${tenantDisplayName.toUpperCase()} SUPPORT`,
+      },
+      portalBranding: data.portalBranding || {
+        employees: { ...defaultBranding.employees, logoDataUrl: '' },
+        enduser: { ...defaultBranding.enduser, logoDataUrl: '' },
+        iam: { ...defaultBranding.iam, logoDataUrl: '' },
+      },
+      subscription: data.subscription,
+      createdAt: new Date().toISOString(),
+    };
+    setTenants(prev => [...prev, newTenant]);
+    setActiveTenantId(id);
     return newTenant;
   };
 
@@ -4062,7 +4104,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <ITSMContext.Provider
       value={{
-        tenants, activeTenantId, activeTenant, switchTenant, createTenant, updateTenant, toggleTenantModule, isModuleEnabled,
+        tenants, activeTenantId, activeTenant, switchTenant, createTenant, provisionSignupTenant, updateTenant, toggleTenantModule, isModuleEnabled,
         updateTenantPortalBranding, applyCompanyLogoToAllPortals, getPortalBranding,
         role, setRole, activeTab, setActiveTab, currentUser,
         authSession, authAccounts, isSuperAdmin, isIamPortal, managedDevice, isManagedDeviceVerified,

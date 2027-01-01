@@ -113,6 +113,15 @@ class Settings(BaseSettings):
     apns_private_key: SecretStr = Field(default=SecretStr(""))
     apns_use_sandbox: bool = Field(default=False)
 
+    # SaaS Billing & Razorpay Integration (strictly backend-only secrets)
+    razorpay_key_id: str = Field(default="")
+    razorpay_key_secret: SecretStr = Field(default=SecretStr(""))
+    razorpay_webhook_secret: SecretStr = Field(default=SecretStr(""))
+    razorpay_api_base_url: str = Field(default="https://api.razorpay.com/v1")
+    saas_trial_days: int = Field(default=14, ge=0, le=90)
+    saas_default_currency: Literal["INR", "USD"] = Field(default="INR")
+    saas_gst_rate_percent: float = Field(default=18.0, ge=0.0, le=50.0)
+
     @field_validator("cors_allowed_origins", "allowed_native_app_ids", mode="before")
     @classmethod
     def parse_string_list_setting(cls, value: object) -> list[str]:

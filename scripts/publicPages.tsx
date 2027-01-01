@@ -10,9 +10,10 @@ import { FeaturesPage } from '../src/pages/public/FeaturesPage';
 import { LandingWebsitePage } from '../src/pages/public/LandingWebsitePage';
 import { OpenSourcePage } from '../src/pages/public/OpenSourcePage';
 import { OriginStoryPage } from '../src/pages/public/OriginStoryPage';
+import { PricingPage } from '../src/pages/public/PricingPage';
 
 export const paths = [
-  '/', '/features', '/downloads', '/docs', '/open-source', '/story',
+  '/', '/features', '/pricing', '/downloads', '/docs', '/open-source', '/story',
   ...MODULE_DEEP_DIVES.map((module) => `/features/${module.id}`),
   ...DOCUMENTATION_TOPICS.map((topic) => `/docs/${topic.id}`),
 ];
@@ -29,6 +30,7 @@ export function draw(path: string) {
           <Route path="/story" element={<OriginStoryPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/features/:moduleId" element={<FeaturesPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />
           <Route path="/docs" element={<DocsPage />} />
           <Route path="/docs/:topicId" element={<DocsPage />} />
