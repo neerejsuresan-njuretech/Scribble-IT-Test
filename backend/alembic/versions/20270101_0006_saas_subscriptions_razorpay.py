@@ -173,7 +173,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_subscription_events_org_created", "subscription_events", ["organization_id", "created_at"])
 
-    # 5. Seed canonical Open-Core Hybrid SaaS plan catalog (offline --sql compatible)
+    # 5. Seed canonical Open-Core Hybrid SaaS plan catalog
+    # Use jsonb_build_object / jsonb_build_array so SQLAlchemy text() never treats `:true`/`:false` as bind params
+    # and Alembic offline (`--sql`) renders clean PostgreSQL DDL/DML without JSONB literal renderer errors.
     from app.modules.billing.plans import PLAN_CATALOG
 
     def _sql_str(value: str) -> str:
@@ -181,8 +183,10 @@ def upgrade() -> None:
 
     for p in PLAN_CATALOG:
         plan_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"scribble-it.plan.{p.code}"))
-        modules_json = _sql_str(json.dumps(p.included_modules, separators=(",", ":")))
-        features_json = _sql_str(json.dumps(p.features, separators=(",", ":")))
+        mod_pairs = ", ".join(
+            f"{_sql_str(k)}, {'true' if v else 'false'}" for k, v in p.included_modules.items()
+        )
+        feat_items = ", ".join(_sql_str(f) for f in p.features)
         op.execute(
             f"""
             INSERT INTO subscription_plans (
@@ -207,8 +211,8 @@ def upgrade() -> None:
                 {int(p.max_daily_ai_calls)},
                 {int(p.max_storage_gb)},
                 {_sql_str(p.sla_uptime_percent)},
-                {modules_json}::jsonb,
-                {features_json}::jsonb,
+                jsonb_build_object({mod_pairs}),
+                jsonb_build_array({feat_items}),
                 {'true' if p.is_popular else 'false'},
                 true,
                 true,
@@ -217,6 +221,7 @@ def upgrade() -> None:
             ON CONFLICT (code) DO NOTHING;
             """
         )
+    _ = json
 
     # 6. Enable & FORCE Row-Level Security on tenant-scoped billing tables
     for table in TENANT_SCOPED_TABLES:
