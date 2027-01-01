@@ -1,5 +1,22 @@
-# SITE_ADDRESS is one or more host names separated by commas. Caddy gets and renews their certificates.
+# SITE_ADDRESS is one or more host names separated by commas. Caddy gets the certificate for a name the
+# first time someone opens it, so a name can be listed before its DNS entry exists. Names that are not
+# listed never get one.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:9180
+	}
+}
+
+http://127.0.0.1:9180 {
+	bind 127.0.0.1
+	respond 200
+}
+
 {$SITE_ADDRESS} {
+	tls {
+		on_demand
+	}
+
 	encode zstd gzip
 
 	header {

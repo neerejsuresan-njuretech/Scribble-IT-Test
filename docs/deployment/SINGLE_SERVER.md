@@ -28,6 +28,7 @@ code from the settings file. That form works once.
 | Logs | `sudo scribbleit logs --tail 100 backend` |
 | Update | `cd /opt/scribbleit && sudo git pull && sudo infrastructure/server/setup.sh` |
 | Change the address | `sudo infrastructure/server/setup.sh --domain new.example.com` |
+| Use two addresses | `sudo infrastructure/server/setup.sh --domain first.example.com,second.example.com` |
 | Back up now | `sudo infrastructure/server/backup.sh` |
 | Restore | `sudo infrastructure/server/restore.sh /var/backups/scribbleit/<name>.dump` |
 

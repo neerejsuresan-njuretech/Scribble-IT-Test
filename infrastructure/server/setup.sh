@@ -6,7 +6,8 @@
 #   sudo ./setup.sh --domain app.example.com,other.example.com
 #   sudo ./setup.sh                 (again later, with the same address)
 #
-# The address must already point at this server, because the HTTPS certificate is issued for it.
+# The first address must already point at this server, because its HTTPS certificate is checked at the
+# end. The others may get their DNS entry later: each gets its certificate when it is first opened.
 set -euo pipefail
 
 CONFIG_DIR=/etc/scribbleit
@@ -68,7 +69,7 @@ done
 # Short enough to type. It works once, for the first administrator, and the API limits the tries.
 has BOOTSTRAP_SETUP_CODE || put BOOTSTRAP_SETUP_CODE "$(openssl rand -hex 8 | sed 's/..../&-/g; s/-$//')"
 if [ -n "$domains" ]; then
-  put SITE_ADDRESS "$domains"
+  put SITE_ADDRESS "${domains//,/, }" # Caddy wants the space
   put PUBLIC_ORIGINS "https://${domains//,/,https://}"
 fi
 has SITE_ADDRESS || die "Give the address the first time: --domain app.example.com"
