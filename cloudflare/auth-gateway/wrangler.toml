@@ -1,0 +1,6 @@
+name = "scribble-it-auth-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Secret, never commit a value:  wrangler secret put JWT_SECRET_KEY
