@@ -973,26 +973,38 @@ export const LandingWebsitePage: React.FC = () => {
                   <span>AGPL-3.0 + Section 7 Exception</span>
                 </div>
                 <h3 className="text-lg font-display font-bold text-neutral-100">
-                  Open-Source Freedom &amp; Voluntary Support
+                  Open-Core Freedom: Self-Hosted or Managed Cloud
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
                   SCRIBBLE-IT is developed by {PROJECT_IDENTITY.founderName} at{' '}
-                  {PROJECT_IDENTITY.organizationFull}. All enterprise features ship completely free
-                  under AGPL-3.0-only with zero proprietary lock-ins.
+                  {PROJECT_IDENTITY.organizationFull}. Self-host free forever under AGPL-3.0-only,
+                  or launch a managed Cloud SaaS workspace with Razorpay INR/USD billing and SLA guarantees.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
+                  <Link
+                    to="/pricing"
+                    className="px-4 py-2.5 min-h-[40px] bg-[#0A84FF] hover:bg-[#0066CC] text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5"
+                  >
+                    <span>Cloud Pricing</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    to="/signup"
+                    className="px-4 py-2.5 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5"
+                  >
+                    <span>Start 14-Day Trial</span>
+                  </Link>
                   <Link
                     to="/open-source"
                     className="px-4 py-2.5 min-h-[40px] bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-100 text-xs font-semibold rounded-md inline-flex items-center gap-1.5"
                   >
                     <span>Governance &amp; License</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <a
                     href={NJURE_SUPPORT_PAYMENT_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2.5 min-h-[40px] bg-[#0A84FF] hover:bg-[#0066CC] text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5"
+                    className="px-3.5 py-2.5 min-h-[40px] border border-neutral-800 text-neutral-300 hover:text-white text-xs font-medium rounded-md inline-flex items-center gap-1.5"
                   >
                     <Heart className="w-3.5 h-3.5" />
                     <span>Support Njure Tech</span>

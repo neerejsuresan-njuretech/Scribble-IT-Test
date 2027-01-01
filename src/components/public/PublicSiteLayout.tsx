@@ -20,6 +20,7 @@ import {
   isConfiguredUrl,
 } from '../../config/openSourceConfig';
 import { BRAND_ASSETS } from '../../assets/brandAssets';
+import { AdSpace } from './AdSpace';
 
 interface PublicSiteLayoutProps {
   children: React.ReactNode;
@@ -29,6 +30,7 @@ const PRIMARY_NAV_ITEMS = [
   { label: 'Overview', to: '/' },
   { label: 'Our Story', to: '/story' },
   { label: 'Capabilities', to: '/features' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Downloads', to: '/downloads' },
   { label: 'Docs', to: '/docs' },
 ];
@@ -128,14 +130,13 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
               Sign In
             </Link>
 
-            <button
-              type="button"
-              onClick={handleExplorePlatform}
+            <Link
+              to="/signup"
               className="px-4 py-2 min-h-[40px] bg-[#0A84FF] hover:bg-[#0066CC] text-white text-xs sm:text-sm font-semibold rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
             >
-              <span>Explore Platform</span>
+              <span>Start Free Trial</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -216,6 +217,8 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
 
       {/* Main Content */}
       <main className="flex-1">{children}</main>
+      <AdSpace kind={location.pathname.startsWith('/docs') ? 'article' : 'page'} />
+      {location.pathname !== '/' && <AdSpace kind="grid" />}
 
       {/* =================================================================== */}
       {/* ENTERPRISE FOOTER                                                   */}
@@ -497,6 +500,20 @@ export const PublicSiteLayout: React.FC<PublicSiteLayoutProps> = ({ children }) 
                   Optional Gemini AI features and external connectors (Google Workspace, Twilio,
                   Webhooks) execute strictly through your configured backend credentials and audit
                   logs.
+                </p>
+                <p>
+                  <strong className="text-neutral-200">Ads on this website:</strong> The public
+                  pages of scribbleit.njuregroup.in can show Google ads. Google and its partners may
+                  use cookies to show and measure them. You can manage this in{' '}
+                  <a
+                    href="https://adssettings.google.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-neutral-200 underline"
+                  >
+                    Google Ads Settings
+                  </a>
+                  . The desktop apps, portals and self-hosted copies show no ads.
                 </p>
               </div>
             ) : (

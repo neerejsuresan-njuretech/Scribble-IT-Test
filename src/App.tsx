@@ -60,6 +60,7 @@ import { NewPortalTicketPage } from './pages/forms/NewPortalTicketPage';
 // Multi-Tenant & IAM Pages
 import { TenantAdminPage } from './pages/tenants/TenantAdminPage';
 import { ModuleControlsPage } from './pages/tenants/ModuleControlsPage';
+import { SaasAdminDashboardPage } from './pages/tenants/SaasAdminDashboardPage';
 import { IamPortalPage } from './pages/iam/IamPortalPage';
 
 // FreeITSM Full Module Suite Pages
@@ -90,11 +91,13 @@ import { FeaturesPage } from './pages/public/FeaturesPage';
 import { DownloadsPage } from './pages/public/DownloadsPage';
 import { DocsPage } from './pages/public/DocsPage';
 import { OpenSourcePage } from './pages/public/OpenSourcePage';
+import { PricingPage } from './pages/public/PricingPage';
 import { PortalGatewayPage } from './pages/auth/PortalGatewayPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { EmployeeLoginPage } from './pages/auth/EmployeeLoginPage';
 import { EndUserLoginPage } from './pages/auth/EndUserLoginPage';
 import { IamLoginPage } from './pages/auth/IamLoginPage';
+import { SignupPage } from './pages/auth/SignupPage';
 
 const ModuleGate: React.FC<{ moduleId: FreeITSMModuleId; label: string; children: React.ReactNode }> = ({
   moduleId, label, children
@@ -376,6 +379,10 @@ function MainApp() {
     return <LandingWebsitePage />;
   }
 
+  if (location.pathname === '/signup') {
+    return <SignupPage />;
+  }
+
   if (location.pathname.startsWith('/login')) {
     return (
       <Routes>
@@ -398,11 +405,14 @@ function MainApp() {
         <Route path="/about" element={<OriginStoryPage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/features/:moduleId" element={<FeaturesPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/signup" element={<SignupPage />} />
         <Route path="/downloads" element={<DownloadsPage />} />
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/docs/:topicId" element={<DocsPage />} />
         <Route path="/open-source" element={<OpenSourcePage />} />
         <Route path="/tenants" element={<Navigate to="/login/admin" replace />} />
+        <Route path="/system/saas" element={<Navigate to="/login/admin" replace />} />
         <Route path="/system/modules" element={<Navigate to="/login/admin" replace />} />
         <Route path="/database" element={<Navigate to="/login/admin" replace />} />
         <Route path="/iam" element={<Navigate to="/login/iam" replace />} />
@@ -571,7 +581,9 @@ function MainApp() {
 
                 {/* Multi-Tenant Super Admin, IAM & Platform */}
                 <Route path="/tenants" element={<SuperAdminOnlyGate label="Company Details & Tenant Directory"><TenantAdminPage /></SuperAdminOnlyGate>} />
+                <Route path="/system/saas" element={<SuperAdminOnlyGate label="SaaS Control Tower"><SaasAdminDashboardPage /></SuperAdminOnlyGate>} />
                 <Route path="/system/modules" element={<SuperAdminOnlyGate label="Module Availability"><ModuleControlsPage /></SuperAdminOnlyGate>} />
+                <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/iam" element={<IamAccessGate><NavAccessGate navId="iam"><IamPortalPage /></NavAccessGate></IamAccessGate>} />
                 <Route path="/reports" element={<NavAccessGate navId="reports"><ReportsAuditPage /></NavAccessGate>} />
                 <Route path="/telephony" element={<NavAccessGate navId="telephony"><TelephonyModule /></NavAccessGate>} />

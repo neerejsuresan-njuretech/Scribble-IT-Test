@@ -3,8 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
 import { Invoice } from '../../types/itsm';
 import { MinimalStatus, DotMatrixText } from '../common/DotMatrixDisplay';
-import { CreditCard, DollarSign, Plus, CheckCircle2, FileText, Printer, Shield } from 'lucide-react';
+import { CreditCard, DollarSign, Plus, CheckCircle2, FileText, Printer, Shield, Sparkles, BarChart3 } from 'lucide-react';
 import { FadeInView } from '../common/MotionPrimitives';
+import { SubscriptionPanel } from './SubscriptionPanel';
 
 interface BillingModuleProps {
   onOpenCreate?: () => void;
@@ -13,6 +14,7 @@ interface BillingModuleProps {
 export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) => {
   const navigate = useNavigate();
   const { invoices, payInvoice, createInvoice, role, currentUser } = useITSM();
+  const [activeTab, setActiveTab] = useState<'subscription' | 'usage' | 'invoices'>('subscription');
   const [selectedId, setSelectedId] = useState<string>(invoices[0]?.id || '');
   const [showCheckout, setShowCheckout] = useState(false);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<Invoice['paymentMethod']>('credit_card');
@@ -64,14 +66,14 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
         <div>
           <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
-            Njure Tech · <span className="text-sky-400 font-mono-strict">billing_invoice</span>
+            Njure Tech · <span className="text-sky-400 font-mono-strict">saas_billing_razorpay</span>
           </div>
           <h1 className="text-xl font-bold text-neutral-100 flex items-center gap-3 tracking-tight">
-            <span>Invoices &amp; Settlements</span>
+            <span>Subscription &amp; Billing</span>
             <span className="text-xs font-normal text-neutral-500 font-mono-strict tabular-nums">({invoices.length} Invoices)</span>
           </h1>
         </div>
-        {role === 'admin' && (
+        {role === 'admin' && activeTab === 'invoices' && (
           <button
             onClick={() => onOpenCreate ? onOpenCreate() : navigate('/billing/new')}
             className="px-4 py-2 text-xs font-bold tracking-wider bg-rose-600 text-white hover:bg-rose-500 transition-colors flex items-center gap-2 self-start sm:self-auto"
@@ -82,6 +84,37 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
         )}
       </div>
 
+      {/* SaaS Billing Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3 text-xs">
+        {[
+          { id: 'subscription' as const, label: 'Subscription & Plan', icon: Sparkles },
+          { id: 'usage' as const, label: 'Usage, Quotas & Razorpay Txns', icon: BarChart3 },
+          { id: 'invoices' as const, label: `Invoices & Receipts (${invoices.length})`, icon: FileText },
+        ].map(tab => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3.5 py-2 rounded-lg font-semibold inline-flex items-center gap-2 transition-colors ${
+                active
+                  ? 'bg-[#0A84FF] text-white'
+                  : 'border border-neutral-800 bg-neutral-900/60 text-neutral-400 hover:text-neutral-100'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab !== 'invoices' ? (
+        <SubscriptionPanel mode={activeTab} />
+      ) : (
+        <>
       {/* Grid: Invoice List & Detailed Printable Receipt */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left List */}
@@ -453,6 +486,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({ onOpenCreate }) =>
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </FadeInView>
   );

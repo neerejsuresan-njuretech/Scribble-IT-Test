@@ -2,7 +2,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { draw, modules, paths, topics } from '../node_modules/.pages/publicPages.js';
-const site = 'https://scribbleit.njuregroup.in', template = readFileSync('dist/index.html', 'utf8'), today = new Date().toISOString().slice(0, 10);
+const site = 'https://scribbleit.njuregroup.in', built = readFileSync('dist/index.html', 'utf8'), today = new Date().toISOString().slice(0, 10);
+// Google AdSense goes on the website only. The desktop apps use this same build, so deploy-pages.yml sets ADSENSE_CLIENT and they do not.
+const client = process.env.ADSENSE_CLIENT, template = client ? built.replace('</head>', () => `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}"\n     crossorigin="anonymous"></script>\n  </head>`) : built;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const put = (file, text) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); };
 const address = (path) => (path === '/' ? '/' : path + '/');

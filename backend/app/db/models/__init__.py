@@ -7,6 +7,12 @@ from app.db.models.approvals import (
     CabVotingSeat,
 )
 from app.db.models.audit import AuditLog
+from app.db.models.billing import (
+    OrganizationSubscription,
+    PaymentTransaction,
+    SubscriptionEvent,
+    SubscriptionPlan,
+)
 from app.db.models.cmdb import (
     Asset,
     CmdbRelation,
@@ -93,7 +99,9 @@ __all__ = [
     "Notification",
     "Organization",
     "OrganizationMembership",
+    "OrganizationSubscription",
     "PasswordResetToken",
+    "PaymentTransaction",
     "Permission",
     "PlatformSetting",
     "Problem",
@@ -108,6 +116,8 @@ __all__ = [
     "ServiceStatusComponent",
     "SlaPolicy",
     "SoftwareLicense",
+    "SubscriptionEvent",
+    "SubscriptionPlan",
     "TaskItem",
     "TelephonyCallLog",
     "TicketWorkflowRule",

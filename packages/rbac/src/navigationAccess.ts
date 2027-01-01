@@ -466,7 +466,7 @@ export const NAV_MODULES: NavModuleItem[] = [
     sectionId: 'finance',
     moduleId: 'billing',
     path: '/billing',
-    label: 'Invoices & Billing',
+    label: 'Subscription & Billing',
     code: 'fin_invoice.list',
     icon: 'dollar_sign',
     newPath: '/billing/new',
@@ -623,6 +623,18 @@ export const NAV_MODULES: NavModuleItem[] = [
     label: 'Tenant Directory',
     code: 'sys_tenant.list',
     icon: 'building',
+    access: {
+      superAdminOnly: true,
+      clearanceLabel: 'Super Admin Portal exclusive',
+    },
+  },
+  {
+    id: 'saas_dashboard',
+    sectionId: 'governance',
+    path: '/system/saas',
+    label: 'SaaS Control Tower',
+    code: 'sys_saas.metrics',
+    icon: 'dollar_sign',
     access: {
       superAdminOnly: true,
       clearanceLabel: 'Super Admin Portal exclusive',
