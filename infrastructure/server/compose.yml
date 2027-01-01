@@ -110,9 +110,14 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-    # The image's own check asks the API, which this container does not run.
+    # The image's own check asks the API, which this container does not run. The worker writes
+    # a sign of life to Redis that expires after 60 seconds.
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "-c", "import os, redis; raise SystemExit(not redis.from_url(os.environ['REDIS_URL']).exists('scribble:worker:heartbeat'))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
     mem_limit: 512m
 
   web:
