@@ -10,7 +10,6 @@ from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.client_meta import extract_client_ip, extract_user_agent
 from app.core.config import Settings
 from app.core.exceptions import (
     AuthorizationError,
@@ -19,9 +18,9 @@ from app.core.exceptions import (
     ValidationDomainError,
 )
 from app.core.permissions import PORTAL_SUPER_ADMIN
-from app.core.rate_limit import enforce_rate_limit
 from app.core.security import (
     create_access_token,
+    enforce_rate_limit,
     generate_opaque_token,
     hash_password,
     hash_token,
@@ -39,7 +38,8 @@ from app.db.models.identity import OrganizationMembership, User, UserSession
 from app.db.models.integrations import AiInteractionLog
 from app.db.models.organizations import Organization
 from app.db.session import enable_transaction_platform_lookup, set_transaction_tenant_context
-from app.modules.auth.service import seed_organization_default_roles
+from app.modules.audit.service import extract_client_ip, extract_user_agent
+from app.modules.organizations.service import seed_organization_default_roles
 from app.modules.billing.plans import (
     PLAN_CATALOG,
     PLAN_DISPLAY_NAMES,

@@ -21,7 +21,7 @@ import {
   NAV_MODULES_BY_ID,
   canAccessNavId,
   canAccessRoutePath,
-  getVisibleNavSections,
+  getAccessibleNavSections,
 } from '../../packages/rbac/src/navigationAccess';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -92,7 +92,7 @@ test('SaaS Control Tower is strictly Super Admin exclusive and preserves 9 nav s
     isModuleEnabled: () => true,
   };
 
-  assert.equal(getVisibleNavSections(superAdminCtx).length, 9);
+  assert.equal(getAccessibleNavSections(superAdminCtx).length, 9);
   assert.equal(canAccessNavId('saas_dashboard', superAdminCtx), true);
   assert.equal(canAccessRoutePath('/system/saas', superAdminCtx), true);
   assert.equal(canAccessNavId('saas_dashboard', employeeCtx), false);

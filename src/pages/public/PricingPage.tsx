@@ -29,11 +29,12 @@ import type { BillingCycle, BillingCurrency } from '../../types/itsm';
 import { PROJECT_IDENTITY } from '../../config/openSourceConfig';
 
 export const PricingPage: React.FC = () => {
-  useDocumentTitle(
-    'Pricing & Cloud SaaS Plans — SCRIBBLE-IT by Njure Tech',
-    'Open-Core Hybrid pricing for SCRIBBLE-IT: free self-hosted AGPL-3.0 Community edition alongside managed Cloud SaaS plans billed in INR (with GST via Razorpay) or USD.',
-    '/pricing'
-  );
+  useDocumentTitle({
+    title: 'Pricing & Cloud SaaS Plans — SCRIBBLE-IT by Njure Tech',
+    description:
+      'Open-Core Hybrid pricing for SCRIBBLE-IT: free self-hosted AGPL-3.0 Community edition alongside managed Cloud SaaS plans billed in INR (with GST via Razorpay) or USD.',
+    canonicalHash: '/pricing',
+  });
 
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [currency, setCurrency] = useState<BillingCurrency>('INR');

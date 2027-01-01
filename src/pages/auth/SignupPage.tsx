@@ -44,11 +44,12 @@ function toCompanyCode(name: string): string {
 }
 
 export const SignupPage: React.FC = () => {
-  useDocumentTitle(
-    'Start Free Trial — SCRIBBLE-IT Cloud SaaS',
-    'Create your isolated SCRIBBLE-IT Cloud workspace with PostgreSQL Row-Level Security and a 14-day free trial. No credit card required.',
-    '/signup'
-  );
+  useDocumentTitle({
+    title: 'Start Free Trial — SCRIBBLE-IT Cloud SaaS',
+    description:
+      'Create your isolated SCRIBBLE-IT Cloud workspace with PostgreSQL Row-Level Security and a 14-day free trial. No credit card required.',
+    canonicalHash: '/signup',
+  });
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
