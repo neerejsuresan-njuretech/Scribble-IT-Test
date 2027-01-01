@@ -113,6 +113,7 @@ def test_production_accepts_hardened_configuration() -> None:
         redis_url="rediss://redis.internal:6379/0",
         cors_allowed_origins=["https://app.scribbleit.example"],
         jwt_secret_key=SecretStr("A9x!kP2mQ7vR4zL8wN1cF6tB3yH5jD0sE9uG2qK4"),
+        integration_encryption_key=SecretStr("Z7c#wT3nR8xK1mQ5vB9pL2dF6hJ4gS0a"),
     )
     assert settings.app_env == "production"
     assert settings.runtime_db_username == "scribble_app"
