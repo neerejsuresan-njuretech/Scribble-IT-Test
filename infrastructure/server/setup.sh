@@ -84,6 +84,11 @@ exec docker compose --env-file $ENV_FILE -f $HERE/compose.yml "\$@"
 EOF
 chmod 755 /usr/local/bin/scribbleit
 
+if [ -n "$(scribbleit ps -q --status running backend)" ]; then
+  say "Backup before the update"
+  "$HERE/backup.sh"
+fi
+
 say "Build (several minutes on a small server)"
 export COMPOSE_PARALLEL_LIMIT=1
 # Both use the same image, and only the migrator carries the build, so each is built once.

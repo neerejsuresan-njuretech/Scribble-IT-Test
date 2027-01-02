@@ -26,6 +26,9 @@ export class ApiError extends Error {
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Sent as the request body as it is, in place of a JSON body. */
+  file?: Blob;
+  responseType?: 'json' | 'blob';
   query?: Record<string, string | number | boolean | undefined | null>;
   headers?: Record<string, string>;
   skipAuth?: boolean;
@@ -316,6 +319,8 @@ export class ScribbleHttpClient {
     const {
       method = 'GET',
       body,
+      file,
+      responseType = 'json',
       query,
       headers = {},
       skipAuth = false,
@@ -335,7 +340,9 @@ export class ScribbleHttpClient {
           ...this.buildClientMetaHeaders(),
           ...headers,
         };
-        if (body !== undefined) {
+        if (file) {
+          reqHeaders['Content-Type'] = file.type || 'application/octet-stream';
+        } else if (body !== undefined) {
           reqHeaders['Content-Type'] = 'application/json';
         }
         if (!skipAuth) {
@@ -351,7 +358,7 @@ export class ScribbleHttpClient {
         return await doFetch(url, {
           method,
           headers: reqHeaders,
-          body: body !== undefined ? JSON.stringify(body) : undefined,
+          body: file ?? (body !== undefined ? JSON.stringify(body) : undefined),
           signal: controller.signal,
         });
       } finally {
@@ -377,6 +384,10 @@ export class ScribbleHttpClient {
 
     if (response.status === 204) {
       return undefined as T;
+    }
+
+    if (response.ok && responseType === 'blob') {
+      return (await response.blob()) as T;
     }
 
     const contentType = response.headers.get('content-type') || '';

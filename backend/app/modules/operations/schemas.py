@@ -138,6 +138,15 @@ class TicketWorkflowRuleCreateRequest(BaseModel):
     notify_roles: list[str] = Field(default_factory=list)
 
 
+class TicketWorkflowRuleUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    active: bool | None = None
+    assign_to_queue: str | None = Field(default=None, min_length=2, max_length=120)
+    override_sla_hours: int | None = Field(default=None, gt=0, le=720)
+
+
 class TicketWorkflowRuleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

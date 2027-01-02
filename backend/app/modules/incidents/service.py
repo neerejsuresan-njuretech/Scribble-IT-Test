@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -14,12 +15,13 @@ from app.core.pagination import PageMeta
 from app.core.permissions import PORTAL_END_USER
 from app.core.sla import calculate_priority, compute_sla_deadline, evaluate_sla_status
 from app.core.tenant import AuthenticatedPrincipal
-from app.db.models.identity import OrganizationMembership
+from app.db.models.identity import OrganizationMembership, User
 from app.db.models.itsm import Incident, IncidentActivity, IncidentAttachment, IncidentRelation
 from app.db.models.operations import Notification, SlaPolicy, TicketWorkflowRule
 from app.db.models.organizations import Organization
 from app.db.session import set_transaction_tenant_context
 from app.modules.audit.service import AuditService
+from app.modules.incidents.files import store_attachment
 from app.modules.incidents.repository import IncidentRepository
 from app.modules.incidents.schemas import (
     IncidentActivityCreateRequest,
@@ -61,6 +63,27 @@ class IncidentService:
         if membership is None or membership.user is None:
             raise NotFoundError("Assignee does not hold an active membership in this organization.")
         return membership.user.id, membership.user.full_name
+
+    @staticmethod
+    async def _resolve_requester(
+        db: AsyncSession, *, organization_id: uuid.UUID, name: str | None, email: str
+    ) -> tuple[uuid.UUID | None, str, str]:
+        """Links the ticket to the person's account when they have one, so they see it in their portal."""
+        membership = (
+            await db.execute(
+                select(OrganizationMembership)
+                .options(selectinload(OrganizationMembership.user))
+                .where(
+                    OrganizationMembership.organization_id == organization_id,
+                    OrganizationMembership.status == "active",
+                    OrganizationMembership.deleted_at.is_(None),
+                    OrganizationMembership.user.has(func.lower(User.email) == email.lower()),
+                )
+            )
+        ).scalars().first()
+        if membership is not None and membership.user is not None:
+            return membership.user.id, membership.user.full_name, membership.user.email
+        return None, (name or "").strip() or email.split("@")[0], email
 
     @staticmethod
     async def list_incidents(
@@ -194,11 +217,32 @@ class IncidentService:
             db,
             organization_id=principal.organization_id,
             assignee_user_id=payload.assignee_user_id,
+            fallback_name=payload.assignee_name,
         )
+        default_queue = ((org.preference_template if org else None) or {}).get("defaultQueue")
         assignment_group = payload.assignment_group or (
-            matched_rule.assign_to_queue if matched_rule else "Tier-1 Service Desk"
+            matched_rule.assign_to_queue if matched_rule else default_queue or "Tier-1 Service Desk"
         )
-        initial_status = "assigned" if assignee_id is not None else "new"
+        for_someone_else = (
+            principal.has_permission("incidents:write")
+            and payload.requester_email is not None
+            and payload.requester_email.lower() != principal.email.lower()
+        )
+        requester_id, requester_name, requester_email = (
+            principal.user_id,
+            principal.full_name,
+            principal.email,
+        )
+        if for_someone_else:
+            requester_id, requester_name, requester_email = await IncidentService._resolve_requester(
+                db,
+                organization_id=principal.organization_id,
+                name=payload.requester_name,
+                email=str(payload.requester_email),
+            )
+        elif principal.has_permission("incidents:write") and payload.requester_name:
+            requester_name = payload.requester_name.strip()
+        initial_status = "assigned" if assignee_id is not None or payload.assignee_name else "new"
         number = await IncidentRepository.next_number(db, principal.organization_id)
 
         incident = Incident(
@@ -211,9 +255,9 @@ class IncidentService:
             urgency=payload.urgency,
             impact=payload.impact,
             category=payload.category,
-            requester_user_id=principal.user_id,
-            requester_name=principal.full_name,
-            requester_email=principal.email,
+            requester_user_id=requester_id,
+            requester_name=requester_name,
+            requester_email=requester_email,
             assignee_user_id=assignee_id,
             assignee_name=assignee_name,
             assignment_group=assignment_group,
@@ -281,6 +325,32 @@ class IncidentService:
         return await IncidentRepository.get_by_id(
             db, organization_id=principal.organization_id, incident_id=incident.id
         )  # type: ignore[return-value]
+
+    @staticmethod
+    async def rate_incident(
+        db: AsyncSession, *, principal: AuthenticatedPrincipal, incident_id: uuid.UUID, csat_score: int
+    ) -> Incident:
+        """The requester can rate their own ticket without the scope to edit tickets."""
+        incident = await IncidentService.get_incident(db, principal=principal, incident_id=incident_id)
+        if incident.requester_user_id != principal.user_id and not principal.has_permission(
+            "incidents:write"
+        ):
+            raise AuthorizationError("Only the requester can rate this ticket.")
+        incident.csat_score = csat_score
+        db.add(
+            IncidentActivity(
+                organization_id=principal.organization_id,
+                incident_id=incident.id,
+                author_user_id=principal.user_id,
+                author_name=principal.full_name,
+                activity_type="comment",
+                action="Feedback",
+                note=f"Rated {csat_score} out of 5.",
+                field_changes=[],
+            )
+        )
+        await db.flush()
+        return await IncidentService.get_incident(db, principal=principal, incident_id=incident_id)
 
     @staticmethod
     async def update_incident(
@@ -593,6 +663,7 @@ class IncidentService:
         principal: AuthenticatedPrincipal,
         incident_id: uuid.UUID,
         payload: IncidentAttachmentCreateRequest,
+        content: AsyncIterator[bytes] | None = None,
         request: Request | None = None,
     ) -> IncidentAttachment:
         await set_transaction_tenant_context(db, principal.organization_id)
@@ -618,6 +689,20 @@ class IncidentService:
             uploaded_by_email=principal.email,
         )
         db.add(attachment)
+        if content is not None:
+            await store_attachment(attachment, content)
+        db.add(
+            IncidentActivity(
+                organization_id=principal.organization_id,
+                incident_id=incident.id,
+                author_user_id=principal.user_id,
+                author_name=principal.full_name,
+                activity_type="comment" if principal.portal_type == PORTAL_END_USER else "work_note",
+                action="Attachment added",
+                note=f"Attached {attachment.filename}",
+                field_changes=[],
+            )
+        )
         await db.flush()
         await AuditService.record(
             db,

@@ -54,18 +54,25 @@ import {
   mapProblemDto,
   mapServiceRequestDto,
   mapSoftwareLicenseDto,
+  mapTicketRuleDto,
   operationsApi,
   setOnSessionExpired,
+  workspaceApi,
 } from '../services/api';
 import { BackendSyncState, useBackendSyncBridge } from '../hooks/useBackendSyncBridge';
+import { openWorkspace, useSyncedRows, useWorkspaceSync } from '../hooks/useWorkspaceSync';
+import type { PersonalSettingId } from '../hooks/usePersonalSetting';
 import {
   SERVER_MODE,
   describeError,
   emptySeedBundle,
+  isKeptByWorkspaceSync,
+  isPersonalPhoneField,
   mapMemberToAccount,
   mapOrganizationToTenant,
   mapRoleToPolicy,
   policyIdToRoleSlug,
+  recordId,
   storageFor,
 } from '../lib/serverMode';
 import { isTauriDesktop } from '../desktop/runtime';
@@ -213,6 +220,8 @@ interface ITSMContextType {
       sizeBytes: number;
       storageKey: string;
       checksumSha256?: string;
+      /** The file itself. Without it a server keeps only the details. */
+      file?: Blob;
     },
   ) => Promise<{ ok: boolean; error?: string }>;
   simulateEmailToTicket: (fromEmail: string, subject: string, body: string) => Incident;
@@ -257,6 +266,7 @@ interface ITSMContextType {
   updateContractStatus: (id: string, status: ContractRecord['status'], rfpNotes?: string) => void;
 
   createDomainRecord: (domain: Partial<DomainRecord>) => DomainRecord;
+  createStatusComponent: (data: Pick<ServiceStatusComponent, 'name' | 'group'>) => void;
   updateComponentHealth: (id: string, status: ComponentHealth, autoOpenIncident?: boolean) => void;
   submitMorningCheckRun: (items: MorningCheckItem[]) => MorningCheckRun;
   createCalendarEvent: (evt: Partial<CalendarEvent>) => CalendarEvent;
@@ -266,6 +276,7 @@ interface ITSMContextType {
   toggleWarRoomChecklist: (sessionId: string, checkId: string) => void;
   closeWarRoom: (sessionId: string) => void;
 
+  createLmsCourse: (course: Pick<LmsCourse, 'title' | 'category' | 'durationMins' | 'mandatory'> & { lessons: string[] }) => void;
   toggleLmsLesson: (courseId: string, lessonId: string) => void;
   completeLmsQuiz: (courseId: string, scorePct: number) => void;
 
@@ -295,6 +306,9 @@ interface ITSMContextType {
   // Telephony CTI & Multi-Provider Bridge
   telephonyConfig: TelephonyProviderConfig;
   updateTelephonyConfig: (updates: Partial<TelephonyProviderConfig>) => void;
+  /** Each person's own settings, kept on the server. Use usePersonalSetting. */
+  personalSettings: Partial<Record<PersonalSettingId, unknown>>;
+  changePersonalSetting: (id: PersonalSettingId, change: (value: unknown) => unknown) => void;
   startTelephonyCall: (number: string, name?: string, providerMeta?: { providerType?: TelephonyProviderType; providerLabel?: string; initialNote?: string }) => TelephonyCall;
   appendCallNote: (callId: string, note: string) => void;
   simulateIncomingCall: () => void;
@@ -345,6 +359,7 @@ interface ITSMContextType {
 const STORAGE_KEY = SERVER_MODE ? 'SCRIBBLE_ITSM_SERVER_V1' : 'SCRIBBLE_ITSM_DB_V5_ENTERPRISE';
 
 function loadState<T>(suffix: string, fallback: T): T {
+  if (isKeptByWorkspaceSync(suffix)) return fallback;
   try {
     const saved = storageFor(suffix).getItem(`${STORAGE_KEY}_${suffix}`);
     return saved ? JSON.parse(saved) : fallback;
@@ -354,6 +369,7 @@ function loadState<T>(suffix: string, fallback: T): T {
 }
 
 function safeSaveLocal(suffix: string, value: unknown): void {
+  if (isKeptByWorkspaceSync(suffix)) return;
   try {
     storageFor(suffix).setItem(`${STORAGE_KEY}_${suffix}`, JSON.stringify(value));
   } catch (e) {
@@ -364,6 +380,21 @@ function safeSaveLocal(suffix: string, value: unknown): void {
 const ITSMContext = createContext<ITSMContextType | undefined>(undefined);
 
 const DEFAULT_IAM_POLICIES: IamPolicy[] = CORE_IAM_POLICIES;
+
+type PersonalSetting = { id: PersonalSettingId; tenantId: string; value: unknown };
+type SharedPhoneSettings = Partial<TelephonyProviderConfig> & { id: string; tenantId: string };
+type CourseProgress = Record<string, { lessons: string[]; scorePct?: number; certified: boolean }>;
+
+const EMAIL = /^[^@\s]+@[^@\s]+$/;
+
+/** A copy of a record with a ticket's temporary id replaced, in links by the real id and in text by its number. */
+function withSavedTicket<T>(row: T, temporaryId: string, saved: { id: string; number: string }): T {
+  const text = JSON.stringify(row);
+  if (!text.includes(temporaryId)) return row;
+  return JSON.parse(text, (_, value) =>
+    typeof value !== 'string' ? value : value === temporaryId ? saved.id : value.replaceAll(temporaryId, saved.number)
+  ) as T;
+}
 
 export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialSeed = useMemo(
@@ -1140,6 +1171,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logoutSession = async () => {
+    await workspace?.flush();
     if (isBackendApiConfigured() && getAccessToken()) {
       await authApi.logout().catch(() => undefined);
     } else {
@@ -1198,7 +1230,48 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadState('TELEPHONY_CONFIGS', initialSeed.telephonyConfigsByTenant)
   );
 
+  const [sharedPhoneSettings, setSharedPhoneSettings] = useState<SharedPhoneSettings[]>([]);
+  const [personalRows, setPersonalRows] = useState<PersonalSetting[]>([]);
+
   const [activeCall, setActiveCall] = useState<TelephonyCall | null>(null);
+
+  const workspace = useWorkspaceSync(problem => showToast({ variant: 'error', ...problem }));
+  useSyncedRows(workspace, 'tasks', allTasks, setAllTasks);
+  useSyncedRows(workspace, 'projects', allProjects, setAllProjects);
+  useSyncedRows(workspace, 'calendar', allCalendarEvents, setAllCalendarEvents);
+  useSyncedRows(workspace, 'war-rooms', allWarRooms, setAllWarRooms);
+  useSyncedRows(workspace, 'morning-checks', allMorningChecks, setAllMorningChecks);
+  useSyncedRows(workspace, 'status-components', allStatusComponents, setAllStatusComponents);
+  useSyncedRows(workspace, 'wiki', allWikiPages, setAllWikiPages);
+  useSyncedRows(workspace, 'courses', allLmsCourses, setAllLmsCourses);
+  useSyncedRows(workspace, 'calls', allCalls, setAllCalls);
+  useSyncedRows(workspace, 'process-maps', allProcessMaps, setAllProcessMaps);
+  useSyncedRows(workspace, 'custom-forms', allCustomForms, setAllCustomForms);
+  useSyncedRows(workspace, 'workflows', allWorkflows, setAllWorkflows);
+  useSyncedRows(workspace, 'contracts', allContracts, setAllContracts);
+  useSyncedRows(workspace, 'domains', allDomains, setAllDomains);
+  useSyncedRows(workspace, 'invoices', allInvoices, setAllInvoices);
+  useSyncedRows(workspace, 'telephony-settings', sharedPhoneSettings, setSharedPhoneSettings);
+  useSyncedRows(workspace, 'personal', personalRows, setPersonalRows);
+
+  const personalSettings = useMemo(
+    () =>
+      Object.fromEntries(personalRows.filter(r => r.tenantId === activeTenant.id).map(r => [r.id, r.value])) as Partial<
+        Record<PersonalSettingId, unknown>
+      >,
+    [personalRows, activeTenant.id]
+  );
+  const changePersonalSetting = useCallback(
+    (id: PersonalSettingId, change: (value: unknown) => unknown) =>
+      setPersonalRows(prev => {
+        const mine = (r: PersonalSetting) => r.id === id && r.tenantId === activeTenant.id;
+        const value = change(prev.find(mine)?.value);
+        return prev.some(mine)
+          ? prev.map(r => (mine(r) ? { ...r, value } : r))
+          : [...prev, { id, tenantId: activeTenant.id, value }];
+      }),
+    [activeTenant.id]
+  );
 
   // Tenant-Filtered Views (Strict Tenant Isolation)
   const incidents = useMemo(() => allIncidents.filter(r => r.tenantId === activeTenant.id), [allIncidents, activeTenant.id]);
@@ -1219,7 +1292,18 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const morningChecks = useMemo(() => allMorningChecks.filter(r => r.tenantId === activeTenant.id), [allMorningChecks, activeTenant.id]);
   const calendarEvents = useMemo(() => allCalendarEvents.filter(r => r.tenantId === activeTenant.id), [allCalendarEvents, activeTenant.id]);
   const warRooms = useMemo(() => allWarRooms.filter(r => r.tenantId === activeTenant.id), [allWarRooms, activeTenant.id]);
-  const lmsCourses = useMemo(() => allLmsCourses.filter(r => r.tenantId === activeTenant.id), [allLmsCourses, activeTenant.id]);
+  const lmsCourses = useMemo(() => {
+    const courses = allLmsCourses.filter(r => r.tenantId === activeTenant.id);
+    if (!SERVER_MODE) return courses;
+    // On a server the course is shared and how far someone got is their own.
+    const progress = (personalSettings['course-progress'] || {}) as CourseProgress;
+    return courses.map(c => ({
+      ...c,
+      lessons: c.lessons.map(l => ({ ...l, completed: progress[c.id]?.lessons.includes(l.id) ?? false })),
+      scorePct: progress[c.id]?.scorePct,
+      certified: progress[c.id]?.certified ?? false,
+    }));
+  }, [allLmsCourses, activeTenant.id, personalSettings]);
   const wikiPages = useMemo(() => allWikiPages.filter(r => r.tenantId === activeTenant.id), [allWikiPages, activeTenant.id]);
   const processMaps = useMemo(() => allProcessMaps.filter(r => r.tenantId === activeTenant.id), [allProcessMaps, activeTenant.id]);
   const customForms = useMemo(() => allCustomForms.filter(r => r.tenantId === activeTenant.id), [allCustomForms, activeTenant.id]);
@@ -1236,6 +1320,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const telephonyConfig = useMemo<TelephonyProviderConfig>(() => {
     const existing = telephonyConfigsByTenant[activeTenant.id];
     if (existing) return existing;
+    const { id: _id, tenantId: _tenantId, ...shared } =
+      sharedPhoneSettings.find(r => r.tenantId === activeTenant.id) || ({} as SharedPhoneSettings);
     return {
       providerType: 'amazon_connect',
       providerLabel: 'Amazon Connect CCP',
@@ -1251,8 +1337,13 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       personalMobileCountryCode: '+1',
       personalMobileBridgeMode: 'native_dialer',
       autoPopTicketOnInbound: false,
+      ...shared,
+      ...(personalSettings.telephony as Partial<TelephonyProviderConfig> | undefined),
     };
-  }, [telephonyConfigsByTenant, activeTenant.id, activeTenant.domain, currentUser.phone]);
+  }, [
+    telephonyConfigsByTenant, sharedPhoneSettings, personalSettings.telephony,
+    activeTenant.id, activeTenant.domain, currentUser.phone,
+  ]);
 
   // Persist each collection independently to localStorage so a single large key never blocks saving other data
   useEffect(() => {
@@ -1783,7 +1874,10 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       });
       if (SERVER_MODE) {
-        const orgs = snapshot.organizations.map(mapOrganizationToTenant);
+        const orgs = snapshot.organizations.map(org => ({
+          ...mapOrganizationToTenant(org),
+          subscription: snapshot.subscriptions.find(sub => sub.tenantId === org.id),
+        }));
         if (orgs.length > 0) setTenants(orgs);
         setActiveTenantId(backendOrgId);
         setAuthAccounts(snapshot.members.map(mapMemberToAccount));
@@ -1813,9 +1907,20 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       apply(snapshot.softwareLicenses, setAllSoftware);
       apply(snapshot.kbArticles, setAllKb);
       apply(snapshot.auditLogs, setAllAuditLogs);
+      apply(snapshot.ticketRules, setAllTicketWorkflows);
+      if (workspace) {
+        void openWorkspace(workspace, backendOrgId).then(loaded => {
+          if (loaded) return;
+          showToast({
+            variant: 'warning',
+            title: 'Some records could not be loaded',
+            description: 'Reload the page to try again.',
+          });
+        });
+      }
       return true;
     },
-    [activeTenant.id, showToast]
+    [activeTenant.id, showToast, workspace]
   );
 
   const syncWithBackend = useCallback(async (): Promise<boolean> => {
@@ -1968,8 +2073,9 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveTenantId(tenantId);
     setActiveCall(null);
     if (isBackendApiConfigured() && getAccessToken()) {
-      authApi
-        .switchOrganization(tenantId)
+      Promise.resolve(workspace?.flush())
+        .then(() => workspace?.reset())
+        .then(() => authApi.switchOrganization(tenantId))
         .then(() => hydrateFromBackend())
         .then(snapshot => {
           applyHydratedBackendSnapshot(snapshot);
@@ -2411,7 +2517,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Incident Operations (evaluates active Ticket Workflow Rules)
   const createIncident = (data: Partial<Incident>): Incident => {
-    const id = `INC-${Math.floor(2050 + Math.random() * 900)}`;
+    // On a server this is replaced by the saved ticket's own id a moment later.
+    const id = recordId('INC', `INC-${Math.floor(2050 + Math.random() * 900)}`);
     const now = new Date().toISOString();
     const prio = data.priority || 'P3';
     const cat = data.category || 'software';
@@ -2447,7 +2554,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         action: `Rule Applied: ${matchedRule.name}`,
         note: `Auto-routed to "${resolvedAssignee}" (${slaHours}h SLA).`
       });
-      setAllTicketWorkflows(prev => prev.map(r => (r.id === matchedRule.id ? { ...r, executionCount: r.executionCount + 1 } : r)));
+      // A server counts this itself when it applies the rule.
+      if (!SERVER_MODE) setAllTicketWorkflows(prev => prev.map(r => (r.id === matchedRule.id ? { ...r, executionCount: r.executionCount + 1 } : r)));
     }
 
     const newInc: Incident = {
@@ -2484,17 +2592,39 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           urgency: newInc.urgency,
           priority: newInc.priority,
           source_channel: newInc.sourceChannel,
-          assignment_group: newInc.assignmentGroup,
+          // The server applies the routing rules, which not everyone can see here.
+          assignment_group: SERVER_MODE ? data.assignmentGroup : newInc.assignmentGroup,
           affected_ci_label: newInc.affectedCI,
+          ...(SERVER_MODE
+            ? {
+                assignee_name: data.assignee,
+                requester_name: data.requesterName,
+                requester_email: EMAIL.test(data.requesterEmail || '') ? data.requesterEmail : undefined,
+              }
+            : {}),
         })
         .then(dto => {
           const mapped = mapIncidentDto(dto);
           setAllIncidents(prev => prev.map(item => (item.id === newInc.id ? mapped : item)));
+          const link = <T,>(rows: T[]) => rows.map(row => withSavedTicket(row, newInc.id, dto));
+          setAllStatusComponents(link);
+          setAllCalls(link);
+          setAllWarRooms(link);
+          setAllWorkflows(link);
+          if (SERVER_MODE) {
+            showToast({
+              variant: 'success',
+              title: `Incident Created: ${dto.number}`,
+              description: `${mapped.priority} · ${mapped.assignmentGroup || mapped.assignee} · ${mapped.title}`,
+            });
+          }
         })
         .catch(reportUnsaved('The incident'));
     }
     recordAudit('Incidents', 'CREATE', id, `${newInc.priority} ${newInc.title} -> ${resolvedGroup}`);
-    showToast({ variant: 'success', title: `Incident Created: ${id}`, description: `${newInc.priority} · ${resolvedGroup} · ${newInc.title}` });
+    if (!SERVER_MODE) {
+      showToast({ variant: 'success', title: `Incident Created: ${id}`, description: `${newInc.priority} · ${resolvedGroup} · ${newInc.title}` });
+    }
     return newInc;
   };
 
@@ -2506,18 +2636,21 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sizeBytes: number;
       storageKey: string;
       checksumSha256?: string;
+      file?: Blob;
     },
   ): Promise<{ ok: boolean; error?: string }> => {
     const now = new Date().toISOString();
     if (isBackendApiConfigured() && getAccessToken()) {
       try {
-        const dto = await itsmApi.addIncidentAttachment(incidentId, {
-          filename: attachment.filename,
-          content_type: attachment.contentType,
-          size_bytes: attachment.sizeBytes,
-          storage_key: attachment.storageKey,
-          checksum_sha256: attachment.checksumSha256,
-        });
+        const dto = attachment.file
+          ? await itsmApi.uploadIncidentAttachment(incidentId, attachment.filename, attachment.file)
+          : await itsmApi.addIncidentAttachment(incidentId, {
+              filename: attachment.filename,
+              content_type: attachment.contentType,
+              size_bytes: attachment.sizeBytes,
+              storage_key: attachment.storageKey,
+              checksum_sha256: attachment.checksumSha256,
+            });
         const mapped: IncidentAttachment = {
           id: dto.id,
           filename: dto.filename,
@@ -2526,6 +2659,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           storageKey: dto.storage_key,
           checksumSha256: dto.checksum_sha256,
           uploadedByEmail: dto.uploaded_by_email,
+          downloadable: dto.downloadable,
           createdAt: dto.created_at,
         };
         setAllIncidents(prev =>
@@ -2541,8 +2675,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
                       timestamp: now,
                       author: currentUser.name,
                       type: 'work_note',
-                      action: 'Attachment Added',
-                      note: `Attached ${mapped.filename} (${Math.max(1, Math.round(mapped.sizeBytes / 1024))} KB)`,
+                      action: 'Attachment added',
+                      note: `Attached ${mapped.filename}`,
                     },
                     ...inc.activityLog,
                   ],
@@ -2550,10 +2684,10 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
               : inc,
           ),
         );
-        showToast({ variant: 'success', title: 'Attachment Registered', description: mapped.filename });
+        showToast({ variant: 'success', title: mapped.downloadable ? 'File Saved' : 'Attachment Registered', description: mapped.filename });
         return { ok: true };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed registering attachment on server.';
+        const msg = describeError(err);
         showToast({ variant: 'error', title: 'Attachment Upload Failed', description: msg });
         return { ok: false, error: msg };
       }
@@ -2582,7 +2716,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   timestamp: now,
                   author: currentUser.name,
                   type: 'work_note',
-                  action: 'Attachment Added',
+                  action: 'Attachment added',
                   note: `Attached ${localAtt.filename} (${Math.max(1, Math.round(localAtt.sizeBytes / 1024))} KB)`,
                 },
                 ...inc.activityLog,
@@ -2675,7 +2809,9 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setIncidentCsat = (id: string, score: number) => {
     setAllIncidents(prev => prev.map(inc => (inc.id === id ? { ...inc, csatScore: score } : inc)));
     if (isBackendApiConfigured() && getAccessToken()) {
-      itsmApi.updateIncident(id, { csat_score: score }).catch(reportUnsaved('Your feedback'));
+      (SERVER_MODE ? itsmApi.rateIncident(id, score) : itsmApi.updateIncident(id, { csat_score: score })).catch(
+        reportUnsaved('Your feedback')
+      );
     }
     recordAudit('Incidents', 'CSAT_RATED', id, `CSAT score ${score}/5 recorded`);
     showToast({ variant: 'success', title: `Feedback Recorded (${score}/5)`, description: `Thank you for rating ticket ${id}.` });
@@ -2726,11 +2862,12 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       cost: req.cost || 0,
       status: 'submitted',
       currentStage: 1,
-      approvals: req.approvals || [
+      // The server picks the approvers and answers with them.
+      approvals: req.approvals || (SERVER_MODE ? [] : [
         { role: 'Direct Manager', approver: mgrAccount.name, approverEmail: mgrAccount.email, status: 'pending' },
         { role: 'Security Review', approver: secAccount.name, approverEmail: secAccount.email, status: 'pending' },
         { role: 'IT Fulfillment', approver: fulfillAccount.name, approverEmail: fulfillAccount.email, status: 'pending' }
-      ],
+      ]),
       deliveryEstimateDays: req.deliveryEstimateDays || 3,
       customFormValues: req.customFormValues,
       createdAt: now
@@ -2745,6 +2882,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           cost: newReq.cost,
           delivery_estimate_days: newReq.deliveryEstimateDays,
           custom_form_values: newReq.customFormValues,
+          ...(SERVER_MODE ? { use_default_approvers: true } : {}),
         })
         .then(dto => {
           const mapped = mapServiceRequestDto(dto);
@@ -2830,6 +2968,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const actorLabel = check.isSuperAdminOverride
       ? `${currentUser.name} (Super Admin Override)`
       : currentUser.name || approver;
+    const isMe = (email?: string) => email?.toLowerCase() === currentUser.email.toLowerCase();
     const enrichedNotes = check.isSuperAdminOverride
       ? `${notes ? `${notes} · ` : ''}[Super Admin Override for ${targetStage.approver}]`
       : notes;
@@ -2866,7 +3005,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .decideRequestApproval(requestId, targetStage.approvalId!, {
             decision: status,
             note: notes,
-            ...(targetStage.approverEmail?.toLowerCase() !== currentUser.email.toLowerCase() && check.isSuperAdminOverride
+            ...(check.isSuperAdminOverride && (!isMe(targetStage.approverEmail) || isMe(targetReq.requesterEmail))
               ? { override: true, override_reason: notes && notes.trim().length >= 5 ? notes : 'Decided from the Super Admin portal' }
               : {}),
           })
@@ -2913,6 +3052,17 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : req
       )
     );
+    const approvalId = allRequests.find(r => r.id === requestId)?.approvals.find(a => a.role === roleName)?.approvalId;
+    if (approvalId) {
+      pushToServer('The new approver', () =>
+        itsmApi
+          .reassignRequestApproval(requestId, approvalId, accountId, 'Reassigned from the requests page')
+          .then(dto => {
+            const mapped = mapServiceRequestDto(dto);
+            setAllRequests(prev => prev.map(item => (item.id === requestId ? mapped : item)));
+          })
+      );
+    }
     recordAudit('Service Requests', 'REASSIGN_APPROVER', requestId, `${roleName} assigned to ${targetAcc.name} (${targetAcc.email})`);
     showToast({
       variant: 'success',
@@ -2952,7 +3102,14 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           severity: newProb.severity,
           root_cause_analysis: newProb.rootCauseAnalysis,
           workaround: newProb.workaround,
-          ...(SERVER_MODE ? { linked_incident_ids: newProb.linkedIncidentIds } : {}),
+          ...(SERVER_MODE
+            ? {
+                linked_incident_ids: newProb.linkedIncidentIds,
+                linked_change_id: newProb.linkedChangeId,
+                permanent_solution: newProb.permanentSolution,
+                owner_name: newProb.owner,
+              }
+            : {}),
         })
         .then(dto => {
           const mapped = mapProblemDto(dto);
@@ -3012,10 +3169,10 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       testPlan: change.testPlan || '',
       scheduledStart: change.scheduledStart || new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
       scheduledEnd: change.scheduledEnd || new Date(Date.now() + 28 * 3600 * 1000).toISOString(),
-      cabVotes: change.cabVotes || [
+      cabVotes: change.cabVotes || (SERVER_MODE ? [] : [
         { member: cabChair.name, memberEmail: cabChair.email, role: 'CAB Chair', vote: 'pending' },
         { member: secArch.name, memberEmail: secArch.email, role: 'Security Architect', vote: 'pending' }
-      ],
+      ]),
       requestedBy: change.requestedBy || currentUser.name,
       assignedEngineer: change.assignedEngineer || currentUser.name,
       createdAt: now,
@@ -3034,6 +3191,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           test_plan: newChg.testPlan,
           scheduled_start: newChg.scheduledStart,
           scheduled_end: newChg.scheduledEnd,
+          ...(SERVER_MODE ? { use_default_cab: true, assigned_engineer_name: newChg.assignedEngineer } : {}),
         })
         .then(dto => {
           const mapped = mapChangeDto(dto);
@@ -3188,6 +3346,15 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : c
       )
     );
+    const seatId = allChanges.find(c => c.id === changeId)?.cabVotes.find(v => v.role === roleName)?.seatId;
+    if (seatId) {
+      pushToServer('The new CAB member', () =>
+        itsmApi.reassignCabSeat(changeId, seatId, accountId, 'Reassigned from the changes page').then(dto => {
+          const mapped = mapChangeDto(dto);
+          setAllChanges(prev => prev.map(item => (item.id === changeId ? mapped : item)));
+        })
+      );
+    }
     recordAudit('Change (CAB)', 'REASSIGN_CAB_VOTER', changeId, `${roleName} assigned to ${targetAcc.name} (${targetAcc.email})`);
     showToast({
       variant: 'success',
@@ -3256,6 +3423,9 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } else {
       setAllChanges(prev => prev.map(chg => chg.id === recordId ? { ...chg, updatedAt: now, activityLog: [entry, ...(chg.activityLog || [])] } : chg));
+      pushToServer('The note', () =>
+        itsmApi.addChangeActivity(recordId, { activity_type: type === 'comment' ? 'comment' : 'work_note', note })
+      );
     }
     showToast({ variant: 'success', title: `Activity Posted on ${recordId}` });
   };
@@ -3297,6 +3467,16 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           manufacturer: newAsset.manufacturer,
           status: newAsset.status,
           assigned_to_name: newAsset.assignedTo,
+          ...(SERVER_MODE
+            ? {
+                mac_address: newAsset.macAddress,
+                ip_address: newAsset.ipAddress,
+                sync_source: newAsset.syncSource,
+                department: newAsset.department,
+                purchase_date: newAsset.purchaseDate,
+                warranty_expiry: newAsset.warrantyExpiry,
+              }
+            : {}),
           location: newAsset.location,
           purchase_cost: newAsset.purchaseCost,
           current_book_value: newAsset.currentBookValue,
@@ -3429,6 +3609,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
           total_seats: newSw.totalSeats,
           used_seats: newSw.usedSeats,
           annual_cost: newSw.annualCost,
+          ...(SERVER_MODE ? { renewal_date: newSw.renewalDate || undefined, source: newSw.source } : {}),
         })
         .then(dto => {
           const mapped = mapSoftwareLicenseDto(dto);
@@ -3455,7 +3636,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Tasks (Kanban)
   const createTask = (task: Partial<TaskItem>): TaskItem => {
-    const id = `TSK-${Math.floor(400 + Math.random() * 500)}`;
+    const id = recordId('TSK', `TSK-${Math.floor(400 + Math.random() * 500)}`);
     const newTask: TaskItem = {
       id,
       tenantId: activeTenant.id,
@@ -3497,7 +3678,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Projects
   const createProject = (proj: Partial<ProjectItem>): ProjectItem => {
-    const id = `PRJ-${Math.floor(10 + Math.random() * 89)}`;
+    const id = recordId('PRJ', `PRJ-${Math.floor(10 + Math.random() * 89)}`);
     const newProj: ProjectItem = {
       id,
       tenantId: activeTenant.id,
@@ -3567,7 +3748,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Contracts & RFP
   const createContract = (contract: Partial<ContractRecord>): ContractRecord => {
-    const id = `CTR-${Math.floor(500 + Math.random() * 499)}`;
+    const id = recordId('CTR', `CTR-${Math.floor(500 + Math.random() * 499)}`);
     const newCtr: ContractRecord = {
       id,
       tenantId: activeTenant.id,
@@ -3596,7 +3777,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Domains & SSL
   const createDomainRecord = (domain: Partial<DomainRecord>): DomainRecord => {
-    const id = `DOM-${Math.floor(10 + Math.random() * 89)}`;
+    const id = recordId('DOM', `DOM-${Math.floor(10 + Math.random() * 89)}`);
     const newDom: DomainRecord = {
       id,
       tenantId: activeTenant.id,
@@ -3619,6 +3800,21 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Service Status Page
+  const createStatusComponent = (data: Pick<ServiceStatusComponent, 'name' | 'group'>) => {
+    const component: ServiceStatusComponent = {
+      ...data,
+      id: recordId('SVC', `SVC-${Date.now()}`),
+      tenantId: activeTenant.id,
+      status: 'operational',
+      uptimePct: 100,
+      latencyMs: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    setAllStatusComponents(prev => [component, ...prev]);
+    recordAudit('Status Page', 'CREATE', component.id, component.name);
+    showToast({ variant: 'success', title: 'Service Added', description: component.name });
+  };
+
   const updateComponentHealth = (id: string, status: ComponentHealth, autoOpenIncident = false) => {
     const target = allStatusComponents.find(s => s.id === id);
     let createdIncId: string | undefined;
@@ -3640,7 +3836,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Morning Checks
   const submitMorningCheckRun = (items: MorningCheckItem[]): MorningCheckRun => {
     const run: MorningCheckRun = {
-      id: `MC-${Date.now()}`,
+      id: recordId('MC', `MC-${Date.now()}`),
       tenantId: activeTenant.id,
       date: new Date().toISOString().split('T')[0],
       engineer: currentUser.name,
@@ -3656,7 +3852,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Calendar & Duty Rota
   const createCalendarEvent = (evt: Partial<CalendarEvent>): CalendarEvent => {
     const newEvt: CalendarEvent = {
-      id: `CAL-${Date.now()}`,
+      id: recordId('CAL', `CAL-${Date.now()}`),
       tenantId: activeTenant.id,
       title: evt.title || 'Scheduled Event',
       date: evt.date || new Date().toISOString().split('T')[0],
@@ -3673,7 +3869,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // War Room
   const createWarRoom = (incidentId: string, title: string, severity: 'P1' | 'P2'): WarRoomSession => {
     const session: WarRoomSession = {
-      id: `WAR-${Math.floor(1000 + Math.random() * 8999)}`,
+      id: recordId('WAR', `WAR-${Math.floor(1000 + Math.random() * 8999)}`),
       tenantId: activeTenant.id,
       incidentId,
       title,
@@ -3688,7 +3884,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         { id: `wc-${Date.now()}-3`, label: 'Verify mitigation & monitor 15m telemetry stability', done: false }
       ],
       feed: [
-        { id: `wm-${Date.now()}`, timestamp: new Date().toISOString(), author: currentUser.name, role: 'Incident Commander', message: `War Room bridge opened for ${incidentId}.` }
+        { id: recordId('wm', `wm-${Date.now()}`), timestamp: new Date().toISOString(), author: currentUser.name, role: 'Incident Commander', message: `War Room bridge opened for ${incidentId}.` }
       ]
     };
     setAllWarRooms(prev => [session, ...prev]);
@@ -3702,7 +3898,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (w.id !== sessionId) return w;
       return {
         ...w,
-        feed: [...w.feed, { id: `wm-${Date.now()}`, timestamp: new Date().toISOString(), author: currentUser.name, role: role.toUpperCase(), message }]
+        feed: [...w.feed, { id: recordId('wm', `wm-${Date.now()}`), timestamp: new Date().toISOString(), author: currentUser.name, role: role.toUpperCase(), message }]
       };
     }));
   };
@@ -3721,7 +3917,34 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // LMS
+  const createLmsCourse = (course: Pick<LmsCourse, 'title' | 'category' | 'durationMins' | 'mandatory'> & { lessons: string[] }) => {
+    const newCourse: LmsCourse = {
+      ...course,
+      id: recordId('LMS', `LMS-${Date.now()}`),
+      tenantId: activeTenant.id,
+      lessons: course.lessons.map((title, index) => ({ id: `lesson-${index + 1}`, title, summary: '', completed: false })),
+      certified: false,
+    };
+    setAllLmsCourses(prev => [newCourse, ...prev]);
+    recordAudit('LMS', 'CREATE', newCourse.id, newCourse.title);
+    showToast({ variant: 'success', title: 'Course Added', description: newCourse.title });
+  };
+
+  const changeCourseProgress = (courseId: string, change: (p: CourseProgress[string]) => CourseProgress[string]) =>
+    changePersonalSetting('course-progress', value => {
+      const progress = (value || {}) as CourseProgress;
+      return { ...progress, [courseId]: change(progress[courseId] || { lessons: [], certified: false }) };
+    });
+
   const toggleLmsLesson = (courseId: string, lessonId: string) => {
+    if (SERVER_MODE) {
+      const count = allLmsCourses.find(c => c.id === courseId)?.lessons.length;
+      changeCourseProgress(courseId, p => {
+        const lessons = p.lessons.includes(lessonId) ? p.lessons.filter(id => id !== lessonId) : [...p.lessons, lessonId];
+        return { ...p, lessons, certified: p.certified || lessons.length === count };
+      });
+      return;
+    }
     setAllLmsCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
       const lessons = c.lessons.map(l => l.id === lessonId ? { ...l, completed: !l.completed } : l);
@@ -3731,7 +3954,8 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const completeLmsQuiz = (courseId: string, scorePct: number) => {
-    setAllLmsCourses(prev => prev.map(c => (c.id === courseId ? { ...c, scorePct, certified: scorePct >= 80 } : c)));
+    if (SERVER_MODE) changeCourseProgress(courseId, p => ({ ...p, scorePct, certified: scorePct >= 80 }));
+    else setAllLmsCourses(prev => prev.map(c => (c.id === courseId ? { ...c, scorePct, certified: scorePct >= 80 } : c)));
     recordAudit('LMS', 'CERTIFIED', courseId, `Completed assessment with ${scorePct}%`);
     showToast({
       variant: scorePct >= 80 ? 'success' : 'warning',
@@ -3743,7 +3967,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Wiki
   const createWikiPage = (page: Partial<WikiPage>): WikiPage => {
     const newPage: WikiPage = {
-      id: `WIKI-${Math.floor(10 + Math.random() * 89)}`,
+      id: recordId('WIKI', `WIKI-${Math.floor(10 + Math.random() * 89)}`),
       tenantId: activeTenant.id,
       title: page.title || 'New Wiki Page',
       section: page.section || 'Runbooks',
@@ -3778,7 +4002,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : 'Close Incident';
 
     const newMap: ProcessMap = {
-      id: `PROC-${Math.floor(10 + Math.random() * 89)}`,
+      id: recordId('PROC', `PROC-${Math.floor(10 + Math.random() * 89)}`),
       tenantId: activeTenant.id,
       title: proc.title || `${scope === 'request' ? 'Service Request' : 'Incident'} Lifecycle Flow`,
       recordScope: scope,
@@ -3832,6 +4056,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteProcessMap = (id: string) => {
     setAllProcessMaps(prev => prev.filter(m => m.id !== id));
+    workspace?.remove('process-maps', id);
     showToast({ variant: 'info', title: `Process Map Deleted: ${id}` });
   };
 
@@ -3844,7 +4069,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAllProcessMaps(prev =>
       prev.map(m => {
         if (m.id !== mapId) return m;
-        const newId = `n-${Date.now()}`;
+        const newId = recordId('n', `n-${Date.now()}`);
         const endNode = m.nodes.find(n => n.type === 'end');
 
         if (endNode) {
@@ -3900,7 +4125,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Custom Forms
   const createCustomForm = (form: Partial<CustomFormDefinition>): CustomFormDefinition => {
     const newForm: CustomFormDefinition = {
-      id: `FRM-${Math.floor(10 + Math.random() * 89)}`,
+      id: recordId('FRM', `FRM-${Math.floor(10 + Math.random() * 89)}`),
       tenantId: activeTenant.id,
       title: form.title || 'Custom Intake Form',
       category: form.category || 'access',
@@ -3922,7 +4147,12 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const submitCustomFormToRequest = (formId: string, values: Record<string, string>): ServiceRequest => {
     const form = allCustomForms.find(f => f.id === formId);
-    setAllCustomForms(prev => prev.map(f => (f.id === formId ? { ...f, submissionsCount: f.submissionsCount + 1 } : f)));
+    if (SERVER_MODE) {
+      // People who fill in a form can't change it, so the server counts.
+      workspaceApi.countFormSubmission(formId).then(() => workspace?.poll(), () => undefined);
+    } else {
+      setAllCustomForms(prev => prev.map(f => (f.id === formId ? { ...f, submissionsCount: f.submissionsCount + 1 } : f)));
+    }
     const summaryLines = Object.entries(values).map(([k, v]) => `${k}: ${v}`).join(' | ');
     return createServiceRequest({
       catalogItemId: formId,
@@ -3937,7 +4167,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Workflow Management
   const createWorkflow = (wf: Partial<WorkflowDefinition>): WorkflowDefinition => {
     const newWf: WorkflowDefinition = {
-      id: `WF-${Math.floor(100 + Math.random() * 899)}`,
+      id: recordId('WF', `WF-${Math.floor(100 + Math.random() * 899)}`),
       tenantId: activeTenant.id,
       name: wf.name || 'Standard Automation Workflow',
       targetModuleId: wf.targetModuleId || wf.triggerConfig?.moduleId || 'all',
@@ -4032,6 +4262,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteWorkflow = (id: string) => {
     setAllWorkflows(prev => prev.filter(w => w.id !== id));
+    workspace?.remove('workflows', id);
     recordAudit('Workflow Management', 'DELETE', id, 'Removed workflow definition');
     showToast({ variant: 'info', title: `Workflow Deleted: ${id}` });
   };
@@ -4062,6 +4293,14 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updatedAt: new Date().toISOString().split('T')[0]
     };
     setAllTicketWorkflows(prev => [newRule, ...prev]);
+    if (SERVER_MODE) {
+      pushToServer('The routing rule', () =>
+        operationsApi.createTicketRule(newRule).then(dto => {
+          const saved = mapTicketRuleDto(dto);
+          setAllTicketWorkflows(prev => prev.map(r => (r.id === newRule.id ? saved : r)));
+        })
+      );
+    }
     recordAudit('Ticket Workflow', 'CREATE_RULE', newRule.id, newRule.name);
     showToast({ variant: 'success', title: `Routing Rule Created: ${newRule.id}`, description: newRule.name });
     return newRule;
@@ -4069,18 +4308,58 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleTicketWorkflow = (id: string) => {
     setAllTicketWorkflows(prev => prev.map(r => (r.id === id ? { ...r, active: !r.active } : r)));
+    const wasActive = allTicketWorkflows.find(r => r.id === id)?.active;
+    if (SERVER_MODE) pushToServer('The routing rule', () => operationsApi.setTicketRuleActive(id, !wasActive));
     recordAudit('Ticket Workflow', 'TOGGLE_RULE', id, 'Toggled ticket workflow rule');
     showToast({ variant: 'info', title: `Routing Rule Updated: ${id}` });
   };
 
   const deleteTicketWorkflow = (id: string) => {
     setAllTicketWorkflows(prev => prev.filter(r => r.id !== id));
+    if (SERVER_MODE) pushToServer('The deleted routing rule', () => operationsApi.deleteTicketRule(id));
     recordAudit('Ticket Workflow', 'DELETE_RULE', id, 'Deleted ticket workflow rule');
     showToast({ variant: 'info', title: `Routing Rule Deleted: ${id}` });
   };
 
   // Telephony CTI & Multi-Provider Config
+  /** On a server the provider is the company's, set by whoever manages automation, and the phone is each person's own. */
+  const savePhoneSettings = (updates: Partial<TelephonyProviderConfig>) => {
+    const manages = workspace?.canWrite('telephony-settings') ?? false;
+    const isOwn = (key: string) =>
+      isPersonalPhoneField(key) || (!manages && (key === 'providerType' || key === 'providerLabel'));
+    const changed = Object.entries(updates).filter(
+      ([key, value]) => key !== 'updatedAt' && value !== telephonyConfig[key as keyof TelephonyProviderConfig]
+    );
+    const own = Object.fromEntries(changed.filter(([key]) => isOwn(key)));
+    const shared = Object.fromEntries(changed.filter(([key]) => !isOwn(key)));
+    if (Object.keys(own).length > 0) {
+      changePersonalSetting('telephony', value => ({ ...(value as object | undefined), ...own }));
+    }
+    if (Object.keys(shared).length > 0 && !manages) {
+      showToast({
+        variant: 'warning',
+        title: 'Only your own phone settings were saved',
+        description: 'The provider details are shared by the whole company. Ask an administrator to change them.',
+      });
+      return;
+    }
+    if (Object.keys(shared).length > 0) {
+      setSharedPhoneSettings(prev => {
+        const current = prev.find(r => r.tenantId === activeTenant.id);
+        const { providerType, providerLabel } = telephonyConfig;
+        const next = { id: 'provider', tenantId: activeTenant.id, providerType, providerLabel, ...current, ...shared };
+        return [next, ...prev.filter(r => r !== current)];
+      });
+    }
+    recordAudit('Telephony', 'UPDATE_PROVIDER', activeTenant.id, updates.providerLabel || telephonyConfig.providerLabel);
+    showToast({ variant: 'success', title: 'Telephony Configuration Saved' });
+  };
+
   const updateTelephonyConfig = (updates: Partial<TelephonyProviderConfig>) => {
+    if (SERVER_MODE) {
+      savePhoneSettings(updates);
+      return;
+    }
     setTelephonyConfigsByTenant(prev => ({
       ...prev,
       [activeTenant.id]: {
@@ -4113,7 +4392,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : undefined;
 
     const newCall: TelephonyCall = {
-      id: `CALL-${Math.floor(9100 + Math.random() * 800)}`,
+      id: recordId('CALL', `CALL-${Math.floor(9100 + Math.random() * 800)}`),
       tenantId: activeTenant.id,
       callerNumber: number,
       callerName: name || matchedProfile?.name || 'Remote Engineer / Client',
@@ -4219,7 +4498,7 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createInvoice = (inv: Partial<Invoice>): Invoice => {
-    const id = `INV-${Math.floor(9100 + Math.random() * 800)}`;
+    const id = recordId('INV', `INV-${Math.floor(9100 + Math.random() * 800)}`);
     const newInv: Invoice = {
       id,
       tenantId: activeTenant.id,
@@ -4448,9 +4727,10 @@ export const ITSMProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createProject, updateProjectStage,
         createKbArticle, voteKbHelpful,
         createContract, updateContractStatus,
-        createDomainRecord, updateComponentHealth, submitMorningCheckRun, createCalendarEvent,
+        createDomainRecord, createStatusComponent, updateComponentHealth, submitMorningCheckRun, createCalendarEvent,
         createWarRoom, postWarRoomMessage, toggleWarRoomChecklist, closeWarRoom,
-        toggleLmsLesson, completeLmsQuiz,
+        createLmsCourse, toggleLmsLesson, completeLmsQuiz,
+        personalSettings, changePersonalSetting,
         createWikiPage, updateWikiPage,
         createProcessMap, updateProcessMap, deleteProcessMap, addProcessNode,
         createCustomForm, toggleFormPublish, submitCustomFormToRequest,

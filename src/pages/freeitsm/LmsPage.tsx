@@ -1,10 +1,25 @@
 import React, { useState } from 'react';
 import { useITSM } from '../../context/ITSMContext';
 import { GraduationCap, CheckSquare, Square, Award } from 'lucide-react';
+import { SERVER_MODE } from '../../lib/serverMode';
+import type { LmsCourse } from '../../types/itsm';
+
+const CATEGORIES: LmsCourse['category'][] = ['Security', 'ITIL', 'Compliance', 'Operations'];
+const FIELD = 'w-full bg-neutral-950 border border-neutral-800 px-3 py-2 text-neutral-100';
 
 export const LmsPage: React.FC = () => {
-  const { activeTenant, lmsCourses, toggleLmsLesson, completeLmsQuiz } = useITSM();
+  const { activeTenant, lmsCourses, createLmsCourse, toggleLmsLesson, completeLmsQuiz, hasPermission } = useITSM();
   const [selectedId, setSelectedId] = useState<string>(lmsCourses[0]?.id || '');
+
+  const [draft, setDraft] = useState({ title: '', category: CATEGORIES[0], durationMins: 30, mandatory: false, lessons: '' });
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    const lessons = draft.lessons.split('\n').map(line => line.trim()).filter(Boolean);
+    if (!draft.title.trim() || lessons.length === 0) return;
+    createLmsCourse({ ...draft, title: draft.title.trim(), lessons });
+    setDraft(prev => ({ ...prev, title: '', lessons: '' }));
+  };
 
   const selected = lmsCourses.find(c => c.id === selectedId) || lmsCourses[0];
 
@@ -22,6 +37,34 @@ export const LmsPage: React.FC = () => {
           </h1>
         </div>
       </div>
+
+      {SERVER_MODE && hasPermission('incidents:write') && (
+        <form onSubmit={handleAdd} className="p-4 border border-neutral-800 bg-neutral-900/30 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <label className="space-y-1 text-neutral-400 sm:col-span-2">
+            <span>Course title</span>
+            <input value={draft.title} maxLength={200} onChange={e => setDraft({ ...draft, title: e.target.value })} className={FIELD} />
+          </label>
+          <label className="space-y-1 text-neutral-400">
+            <span>Category</span>
+            <select value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value as LmsCourse['category'] })} className={FIELD}>
+              {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-neutral-400">
+            <span>Minutes</span>
+            <input type="number" min={1} max={6000} value={draft.durationMins} onChange={e => setDraft({ ...draft, durationMins: Number(e.target.value) || 0 })} className={FIELD} />
+          </label>
+          <label className="space-y-1 text-neutral-400 sm:col-span-2">
+            <span>Lessons, one per line</span>
+            <textarea rows={3} value={draft.lessons} onChange={e => setDraft({ ...draft, lessons: e.target.value })} className={FIELD} />
+          </label>
+          <label className="flex items-center gap-2 text-neutral-300">
+            <input type="checkbox" checked={draft.mandatory} onChange={e => setDraft({ ...draft, mandatory: e.target.checked })} />
+            <span>Mandatory</span>
+          </label>
+          <button type="submit" className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold">Add course</button>
+        </form>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 border border-neutral-800 divide-y divide-neutral-900 bg-neutral-950">

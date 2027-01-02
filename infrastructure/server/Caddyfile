@@ -38,7 +38,7 @@ http://127.0.0.1:9180 {
 
 	handle /api/* {
 		request_body {
-			max_size 10MB
+			max_size 11MB
 		}
 		# Caddy replaces any X-Forwarded-For that a visitor sends, so the API's rate limits see the real address.
 		reverse_proxy backend:8000

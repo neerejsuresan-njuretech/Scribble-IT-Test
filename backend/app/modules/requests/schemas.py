@@ -70,6 +70,8 @@ class ServiceRequestCreateRequest(BaseModel):
     delivery_estimate_days: int = Field(default=3, ge=1, le=90)
     custom_form_values: dict[str, Any] = Field(default_factory=dict)
     approval_stages: list[RequestApprovalStageSpec] = Field(default_factory=list)
+    # Lets the server pick the approvers, for people who can't see the staff list.
+    use_default_approvers: bool = False
 
 
 class ServiceRequestAssignRequest(BaseModel):

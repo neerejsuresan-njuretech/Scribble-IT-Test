@@ -99,7 +99,7 @@ import { EndUserLoginPage } from './pages/auth/EndUserLoginPage';
 import { IamLoginPage } from './pages/auth/IamLoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
 import { ServerLoginPage } from './pages/auth/ServerLoginPage';
-import { BrowserOnlyNotice, ServerDataPage } from './components/common/ServerModeNotices';
+import { ServerDataPage } from './components/common/ServerModeNotices';
 import { SERVER_MODE } from './lib/serverMode';
 
 const ModuleGate: React.FC<{ moduleId: FreeITSMModuleId; label: string; children: React.ReactNode }> = ({
@@ -554,7 +554,6 @@ function MainApp() {
 
         <main className="flex-1 min-w-0 overflow-y-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-5 pb-20 md:pb-6 max-w-full">
           <div className="max-w-[1680px] mx-auto w-full min-w-0">
-            <BrowserOnlyNotice />
             {role === 'customer' ? (
               <Routes>
                 <Route path="/portal" element={<CustomerPortal />} />

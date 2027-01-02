@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
 
 IncidentPriority = Literal["P1", "P2", "P3", "P4"]
 IncidentStatus = Literal["new", "assigned", "in_progress", "pending", "resolved", "closed"]
@@ -12,6 +12,9 @@ IncidentCategory = Literal["hardware", "software", "network", "security", "acces
 ImpactUrgency = Literal["high", "medium", "low"]
 SourceChannel = Literal["portal", "email", "phone", "monitor"]
 ActivityType = Literal["work_note", "comment", "field_change", "system_alert", "audit"]
+# Marks an attachment whose file this server holds. Only the upload endpoint sets it.
+STORED_PREFIX = "stored/"
+
 RelationTargetType = Literal["incident", "problem", "change", "asset", "request"]
 RelationType = Literal[
     "caused_by", "parent_of", "child_of", "duplicate_of", "related_to", "resolved_by"
@@ -29,6 +32,10 @@ class IncidentCreateRequest(BaseModel):
     category: IncidentCategory = "software"
     assignment_group: str | None = Field(default=None, max_length=120)
     assignee_user_id: uuid.UUID | None = None
+    assignee_name: str | None = Field(default=None, max_length=160)
+    # Staff can open a ticket for someone else. Ignored for the self-service portal.
+    requester_name: str | None = Field(default=None, max_length=160)
+    requester_email: EmailStr | None = None
     affected_ci_id: uuid.UUID | None = None
     affected_ci_label: str | None = Field(default=None, max_length=160)
     source_channel: SourceChannel = "portal"
@@ -75,6 +82,12 @@ class IncidentCloseRequest(BaseModel):
     csat_score: int | None = Field(default=None, ge=1, le=5)
 
 
+class IncidentFeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    csat_score: int = Field(ge=1, le=5)
+
+
 class IncidentActivityCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -99,6 +112,8 @@ class IncidentAttachmentCreateRequest(BaseModel):
         lower = cleaned.lower()
         if ".." in cleaned or cleaned.startswith("/") or lower.startswith(("javascript:", "data:", "http://", "https://")):
             raise ValueError("storage_key must be a safe relative object storage key.")
+        if lower.startswith(STORED_PREFIX):
+            raise ValueError("storage_key is reserved for files uploaded to this server.")
         return cleaned
 
 
@@ -137,6 +152,11 @@ class IncidentAttachmentOut(BaseModel):
     checksum_sha256: str | None
     uploaded_by_email: str
     created_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def downloadable(self) -> bool:
+        return self.storage_key.startswith(STORED_PREFIX)
 
 
 class IncidentRelationOut(BaseModel):

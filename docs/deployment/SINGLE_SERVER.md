@@ -26,7 +26,7 @@ code from the settings file. That form works once.
 | --- | --- |
 | Status | `sudo scribbleit ps` |
 | Logs | `sudo scribbleit logs --tail 100 backend` |
-| Update | `cd /opt/scribbleit && sudo git pull && sudo infrastructure/server/setup.sh` |
+| Update (it backs up first) | `cd /opt/scribbleit && sudo git pull && sudo infrastructure/server/setup.sh` |
 | Change the address | `sudo infrastructure/server/setup.sh --domain new.example.com` |
 | Use two addresses | `sudo infrastructure/server/setup.sh --domain first.example.com,second.example.com` |
 | Back up now | `sudo infrastructure/server/backup.sh` |
@@ -45,9 +45,12 @@ Edit `/etc/scribbleit/scribbleit.env`, then run `setup.sh` again.
 
 ## What is saved on the server
 
-Accounts, companies, policies, incidents, requests, problems, changes, assets and their dependencies,
-stock, software licences, articles and the audit log are in PostgreSQL.
+All records are in the PostgreSQL database, and the files attached to incidents are in the `uploads`
+volume. The daily backup holds both. Tickets, assets, accounts and billing have tables of their own.
+Tasks, projects, the calendar, the wiki, war rooms, morning checks, service status, courses, calls,
+process maps, forms, workflows, contracts, domains and invoices are in `workspace_records`: the web app
+saves each change through `/api/v1/workspace/records`, and looks for other people's changes every 15
+seconds. The older `/tasks`, `/projects` and `/invoices` endpoints are not used by the web app.
 
-Tasks, projects, contracts, domains, service status, morning checks, calendar, war rooms, wiki,
-workflows, process maps, forms, learning, telephony settings and invoices are still saved in each
-person's browser only. Those pages say so at the top.
+The browser keeps only the sign-in, until its tab is closed, and display choices such as the theme. What
+an earlier version left in someone's browser moves to the server the next time they sign in there.

@@ -1,6 +1,8 @@
 import type {
   Asset,
   AuthPortalType,
+  BillingCurrency,
+  BillingCycle,
   ChangeRequest,
   ChangeStatus,
   CmdbRelation,
@@ -9,11 +11,15 @@ import type {
   IncidentPriority,
   IncidentStatus,
   InventoryItem,
+  PaymentTransactionRecord,
   Problem,
   ProblemStatus,
   RiskLevel,
+  SaasPlanCode,
   ServiceRequest,
   SoftwareLicense,
+  SubscriptionStatus,
+  TicketWorkflowRule,
   WorkflowDefinition,
 } from './itsm';
 
@@ -251,6 +257,8 @@ export interface IncidentAttachmentDto {
   storage_key: string;
   checksum_sha256: string | null;
   uploaded_by_email: string;
+  /** True when the file itself is on the server, not only its details. */
+  downloadable?: boolean;
   created_at: string;
 }
 
@@ -429,6 +437,17 @@ export interface ChangeRequestDto {
   created_at: string;
   updated_at: string;
   cab_seats: CabSeatDto[];
+  activities?: ChangeActivityDto[];
+}
+
+export interface ChangeActivityDto {
+  id: string;
+  actor_email: string;
+  activity_type: 'work_note' | 'comment' | 'field_change' | 'system_alert' | 'audit';
+  action: string;
+  note: string;
+  field_changes: { field: string; from: string; to: string }[];
+  created_at: string;
 }
 
 export interface GlobalSearchHitDto {
@@ -771,4 +790,104 @@ export interface TriageAssistantKbPayload {
   category: string;
   tags: string[];
   excerpt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Workspace records (/api/v1/workspace/*)
+// ---------------------------------------------------------------------------
+
+export interface WorkspaceRecordDto {
+  collection: string;
+  id: string;
+  version: number;
+  data: Record<string, unknown>;
+  deleted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkspaceFeedDto {
+  records: WorkspaceRecordDto[];
+  next_cursor: string | null;
+  /** Pass back as changed_since to get what changed after this answer. */
+  server_time: string;
+  access: Record<string, { read: boolean; write: boolean }>;
+}
+
+export interface TicketWorkflowRuleDto {
+  id: string;
+  organization_id: string;
+  name: string;
+  active: boolean;
+  source_channel: TicketWorkflowRule['sourceChannel'];
+  match_category: TicketWorkflowRule['matchCategory'];
+  match_priority: TicketWorkflowRule['matchPriority'];
+  assign_to_queue: string;
+  override_sla_hours: number | null;
+  auto_escalate_after_mins: number | null;
+  allowed_transitions: TicketWorkflowRule['allowedTransitions'];
+  notify_roles: string[];
+  execution_count: number;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Subscription billing (/api/v1/billing/*)
+// ---------------------------------------------------------------------------
+
+export interface SubscriptionDto {
+  organization_id: string;
+  plan_code: SaasPlanCode;
+  billing_cycle: BillingCycle;
+  currency: BillingCurrency;
+  status: SubscriptionStatus;
+  seat_limit: number;
+  current_period_start: string;
+  current_period_end: string | null;
+  trial_ends_at: string | null;
+  cancel_at_period_end: boolean;
+  updated_at: string;
+}
+
+export type TenantSubscriptionRowDto = Omit<
+  SubscriptionDto,
+  'current_period_start' | 'cancel_at_period_end' | 'updated_at'
+>;
+
+export interface PaymentTransactionDto {
+  id: string;
+  organization_id: string;
+  invoice_number: string;
+  plan_code: SaasPlanCode;
+  billing_cycle: BillingCycle;
+  subtotal_minor: number;
+  tax_minor: number;
+  amount_minor: number;
+  currency: BillingCurrency;
+  status: PaymentTransactionRecord['status'];
+  payment_provider: PaymentTransactionRecord['paymentProvider'];
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  description: string;
+  billing_email: string;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface CheckoutOrderDto {
+  transaction_id: string;
+  invoice_number: string;
+  order_id: string;
+  provider: 'razorpay' | 'sandbox';
+  key_id: string | null;
+  plan_code: SaasPlanCode;
+  billing_cycle: BillingCycle;
+  currency: BillingCurrency;
+  subtotal_minor: number;
+  tax_minor: number;
+  amount_minor: number;
+  gst_rate_percent: number;
+  organization_name: string;
+  billing_email: string;
+  description: string;
 }

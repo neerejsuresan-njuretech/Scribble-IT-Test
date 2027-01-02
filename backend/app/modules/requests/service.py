@@ -12,10 +12,10 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError, ValidationDomainError
 from app.core.pagination import PageMeta
-from app.core.permissions import PORTAL_END_USER
+from app.core.permissions import PORTAL_EMPLOYEE, PORTAL_END_USER, PORTAL_IAM
 from app.core.tenant import AuthenticatedPrincipal
 from app.db.models.approvals import ApprovalWorkflowItem
-from app.db.models.identity import OrganizationMembership
+from app.db.models.identity import OrganizationMembership, User
 from app.db.models.itsm import ServiceCatalogItem, ServiceRequest, ServiceRequestActivity
 from app.db.models.operations import Notification
 from app.db.session import set_transaction_tenant_context
@@ -25,11 +25,12 @@ from app.modules.approvals.schemas import (
     ApprovalItemOut,
     ApprovalReassignRequest,
 )
-from app.modules.approvals.service import ApprovalsService
+from app.modules.approvals.service import ApprovalsService, find_default_reviewers
 from app.modules.audit.service import AuditService
 from app.modules.requests.repository import ServiceRequestRepository
 from app.modules.requests.schemas import (
     CatalogItemCreateRequest,
+    RequestApprovalStageSpec,
     ServiceRequestActivityOut,
     ServiceRequestAssignRequest,
     ServiceRequestCreateRequest,
@@ -180,6 +181,29 @@ class ServiceRequestService:
         return await ServiceRequestService._serialize(db, req)
 
     @staticmethod
+    async def _default_stages(
+        db: AsyncSession, *, principal: AuthenticatedPrincipal
+    ) -> list[RequestApprovalStageSpec]:
+        async def reviewers(prefer: str) -> list[User]:
+            return await find_default_reviewers(
+                db,
+                organization_id=principal.organization_id,
+                requester_id=principal.user_id,
+                scope="requests:approve",
+                prefer=prefer,
+            )
+
+        manager = next(iter(await reviewers(PORTAL_EMPLOYEE)), None)
+        if manager is None:
+            return []
+        picked = [("Direct Manager", manager)]
+        picked += [("Security Review", user) for user in await reviewers(PORTAL_IAM) if user.id != manager.id][:1]
+        return [
+            RequestApprovalStageSpec(title=title, stage_order=order, assigned_approver_user_id=user.id)
+            for order, (title, user) in enumerate(picked, start=1)
+        ]
+
+    @staticmethod
     async def create_request(
         db: AsyncSession,
         *,
@@ -216,8 +240,12 @@ class ServiceRequestService:
         )
         number = await ServiceRequestRepository.next_number(db, principal.organization_id)
         now = datetime.now(timezone.utc)
-        initial_status = "submitted" if payload.approval_stages else "fulfillment"
-        initial_stage = 1 if payload.approval_stages else 3
+        stages = payload.approval_stages
+        # A portal user can't choose who approves their own request, or skip approval.
+        if principal.portal_type == PORTAL_END_USER or (payload.use_default_approvers and not stages):
+            stages = await ServiceRequestService._default_stages(db, principal=principal)
+        initial_status = "submitted" if stages else "fulfillment"
+        initial_stage = 1 if stages else 3
 
         sr = ServiceRequest(
             organization_id=principal.organization_id,
@@ -239,7 +267,7 @@ class ServiceRequestService:
         db.add(sr)
         await db.flush()
 
-        for stage in sorted(payload.approval_stages, key=lambda s: s.stage_order):
+        for stage in sorted(stages, key=lambda s: s.stage_order):
             approval_item = await ApprovalsService.create_approval_item(
                 db,
                 principal=principal,
@@ -273,7 +301,7 @@ class ServiceRequestService:
                 action="REQUEST_CREATED",
                 detail=(
                     f"Submitted {sr.number} for '{sr.catalog_item_name}' "
-                    f"with {len(payload.approval_stages)} designated approval stage(s)."
+                    f"with {len(stages)} designated approval stage(s)."
                 ),
             )
         )

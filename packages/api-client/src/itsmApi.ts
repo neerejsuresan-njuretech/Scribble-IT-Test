@@ -2,6 +2,7 @@ import type {
   ApprovalItemDto,
   CabSeatDto,
   CatalogItemDto,
+  ChangeActivityDto,
   ChangeRequest,
   ChangeRequestDto,
   ChangeStatus,
@@ -80,6 +81,7 @@ export function mapIncidentDto(dto: IncidentDto): Incident {
       storageKey: att.storage_key,
       checksumSha256: att.checksum_sha256,
       uploadedByEmail: att.uploaded_by_email,
+      downloadable: att.downloadable ?? false,
       createdAt: att.created_at,
     })),
   };
@@ -160,6 +162,15 @@ export function mapChangeDto(dto: ChangeRequestDto): ChangeRequest {
       vote: s.vote === 'approve' ? 'approved' : s.vote === 'reject' ? 'rejected' : 'pending',
       notes: s.vote_comment || undefined,
     })),
+    activityLog: (dto.activities || []).map((a) => ({
+      id: a.id,
+      timestamp: a.created_at,
+      author: a.actor_email,
+      type: a.activity_type,
+      action: a.action,
+      note: a.note,
+      fieldChanges: a.field_changes,
+    })),
   };
 }
 
@@ -187,6 +198,9 @@ export function createItsmApi(http: ScribbleHttpClient) {
       category?: IncidentCategory;
       assignment_group?: string;
       affected_ci_label?: string;
+      assignee_name?: string;
+      requester_name?: string;
+      requester_email?: string;
       source_channel?: 'portal' | 'email' | 'phone' | 'monitor';
     }): Promise<IncidentDto> {
       return http.request<IncidentDto>('/incidents', { method: 'POST', body: payload });
@@ -262,6 +276,30 @@ export function createItsmApi(http: ScribbleHttpClient) {
       });
     },
 
+    /** Uploads the file itself. The server works out its size and checksum. */
+    async uploadIncidentAttachment(id: string, filename: string, file: Blob): Promise<IncidentAttachmentDto> {
+      return http.request<IncidentAttachmentDto>(`/incidents/${encodeURIComponent(id)}/attachments/upload`, {
+        method: 'POST',
+        query: { filename },
+        file,
+        timeoutMs: 120_000,
+      });
+    },
+
+    async downloadIncidentAttachment(id: string, attachmentId: string): Promise<Blob> {
+      return http.request<Blob>(
+        `/incidents/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/file`,
+        { responseType: 'blob', timeoutMs: 120_000 },
+      );
+    },
+
+    async rateIncident(id: string, csatScore: number): Promise<IncidentDto> {
+      return http.request<IncidentDto>(`/incidents/${id}/feedback`, {
+        method: 'POST',
+        body: { csat_score: csatScore },
+      });
+    },
+
     async listRequestCatalog(): Promise<CatalogItemDto[]> {
       return http.request<CatalogItemDto[]>('/requests/catalog');
     },
@@ -284,6 +322,7 @@ export function createItsmApi(http: ScribbleHttpClient) {
       delivery_estimate_days?: number;
       custom_form_values?: Record<string, string>;
       approval_stages?: { title: string; stage_order: number; assigned_approver_user_id: string }[];
+      use_default_approvers?: boolean;
     }): Promise<ServiceRequestDto> {
       return http.request<ServiceRequestDto>('/requests', { method: 'POST', body: payload });
     },
@@ -302,6 +341,18 @@ export function createItsmApi(http: ScribbleHttpClient) {
         `/requests/${requestId}/approvals/${approvalId}/decision`,
         { method: 'POST', body: payload },
       );
+    },
+
+    async reassignRequestApproval(
+      requestId: string,
+      approvalId: string,
+      newApproverUserId: string,
+      reason: string,
+    ): Promise<ServiceRequestDto> {
+      return http.request<ServiceRequestDto>(`/requests/${requestId}/approvals/${approvalId}/reassign`, {
+        method: 'POST',
+        body: { new_approver_user_id: newApproverUserId, reason },
+      });
     },
 
     async fulfillRequest(
@@ -331,7 +382,10 @@ export function createItsmApi(http: ScribbleHttpClient) {
       severity?: Problem['severity'];
       root_cause_analysis?: string;
       workaround?: string;
+      permanent_solution?: string;
       linked_incident_ids?: string[];
+      linked_change_id?: string;
+      owner_name?: string;
     }): Promise<ProblemDto> {
       return http.request<ProblemDto>('/problems', { method: 'POST', body: payload });
     },
@@ -361,6 +415,8 @@ export function createItsmApi(http: ScribbleHttpClient) {
       scheduled_start?: string;
       scheduled_end?: string;
       cab_seats?: { seat_name: string; assigned_member_user_id: string }[];
+      use_default_cab?: boolean;
+      assigned_engineer_name?: string;
     }): Promise<ChangeRequestDto> {
       return http.request<ChangeRequestDto>('/changes', { method: 'POST', body: payload });
     },
@@ -373,6 +429,25 @@ export function createItsmApi(http: ScribbleHttpClient) {
       return http.request<ChangeRequestDto>(`/changes/${id}/status`, {
         method: 'POST',
         body: { status, note: note || '' },
+      });
+    },
+
+    async addChangeActivity(
+      id: string,
+      payload: { activity_type: 'work_note' | 'comment'; note: string },
+    ): Promise<ChangeActivityDto> {
+      return http.request<ChangeActivityDto>(`/changes/${id}/activities`, { method: 'POST', body: payload });
+    },
+
+    async reassignCabSeat(
+      changeId: string,
+      seatId: string,
+      newMemberUserId: string,
+      reason: string,
+    ): Promise<ChangeRequestDto> {
+      return http.request<ChangeRequestDto>(`/changes/${changeId}/cab-seats/${seatId}/reassign`, {
+        method: 'POST',
+        body: { new_member_user_id: newMemberUserId, reason },
       });
     },
 

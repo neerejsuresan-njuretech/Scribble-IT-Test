@@ -4,8 +4,10 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import NotFoundError
 from app.core.pagination import PaginatedResponse
 from app.core.tenant import (
     AuthenticatedPrincipal,
@@ -13,6 +15,7 @@ from app.core.tenant import (
     require_permissions,
 )
 from app.db.session import get_db_session
+from app.modules.incidents.files import stored_file
 from app.modules.incidents.repository import IncidentRepository
 from app.modules.incidents.schemas import (
     IncidentActivityCreateRequest,
@@ -22,6 +25,7 @@ from app.modules.incidents.schemas import (
     IncidentAttachmentOut,
     IncidentCloseRequest,
     IncidentCreateRequest,
+    IncidentFeedbackRequest,
     IncidentOut,
     IncidentRelationCreateRequest,
     IncidentRelationOut,
@@ -150,6 +154,19 @@ async def close_incident(
     return IncidentOut.model_validate(row)
 
 
+@router.post("/{incident_id}/feedback", response_model=IncidentOut)
+async def rate_incident(
+    incident_id: uuid.UUID,
+    payload: IncidentFeedbackRequest,
+    principal: AuthenticatedPrincipal = Depends(require_permissions("incidents:read")),
+    db: AsyncSession = Depends(get_db_session),
+) -> IncidentOut:
+    row = await IncidentService.rate_incident(
+        db, principal=principal, incident_id=incident_id, csat_score=payload.csat_score
+    )
+    return IncidentOut.model_validate(row)
+
+
 @router.get("/{incident_id}/activities", response_model=list[IncidentActivityOut])
 async def list_incident_activities(
     incident_id: uuid.UUID,
@@ -196,6 +213,52 @@ async def add_incident_attachment(
         db, principal=principal, incident_id=incident_id, payload=payload, request=request
     )
     return IncidentAttachmentOut.model_validate(row)
+
+
+@router.post(
+    "/{incident_id}/attachments/upload",
+    response_model=IncidentAttachmentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_incident_attachment(
+    incident_id: uuid.UUID,
+    request: Request,
+    filename: str = Query(min_length=1, max_length=255),
+    principal: AuthenticatedPrincipal = Depends(require_permissions("incidents:read")),
+    db: AsyncSession = Depends(get_db_session),
+) -> IncidentAttachmentOut:
+    """The request body is the file itself."""
+    row = await IncidentService.add_attachment(
+        db,
+        principal=principal,
+        incident_id=incident_id,
+        payload=IncidentAttachmentCreateRequest(
+            filename=filename,
+            content_type=(request.headers.get("content-type") or "").strip()[:128] or "application/octet-stream",
+            size_bytes=1,
+            storage_key="pending",
+        ),
+        content=request.stream(),
+        request=request,
+    )
+    return IncidentAttachmentOut.model_validate(row)
+
+
+@router.get("/{incident_id}/attachments/{attachment_id}/file", response_class=FileResponse)
+async def download_incident_attachment(
+    incident_id: uuid.UUID,
+    attachment_id: uuid.UUID,
+    principal: AuthenticatedPrincipal = Depends(require_permissions("incidents:read")),
+    db: AsyncSession = Depends(get_db_session),
+) -> FileResponse:
+    incident = await IncidentService.get_incident(db, principal=principal, incident_id=incident_id)
+    attachment = next((a for a in incident.attachments if a.id == attachment_id), None)
+    if attachment is None:
+        raise NotFoundError("This file is not attached to this incident.")
+    # Always a download, never shown by the browser, because anyone who can open a ticket can attach a file.
+    return FileResponse(
+        stored_file(attachment), media_type="application/octet-stream", filename=attachment.filename
+    )
 
 
 @router.post(

@@ -14,6 +14,7 @@ import {
   Inbox,
 } from 'lucide-react';
 import { useITSM } from '../../context/ITSMContext';
+import { usePersonalSetting } from '../../hooks/usePersonalSetting';
 import { ENTERPRISE_EASE } from './MotionPrimitives';
 
 interface NotificationItem {
@@ -36,6 +37,8 @@ function formatRelativeTime(iso: string): string {
   if (diffHrs < 24) return `${diffHrs}h ago`;
   return `${Math.floor(diffHrs / 24)}d ago`;
 }
+
+const NONE_READ: string[] = [];
 
 export const NotificationCenter: React.FC = () => {
   const navigate = useNavigate();
@@ -62,31 +65,9 @@ export const NotificationCenter: React.FC = () => {
 
   const storageKey = `scribble_read_notifs_${(authSession?.email || currentUser.email || 'anon').toLowerCase()}_${activeTenant.id}`;
 
-  const [readIds, setReadIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      setReadIds(raw ? (JSON.parse(raw) as string[]) : []);
-    } catch {
-      setReadIds([]);
-    }
-  }, [storageKey]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(readIds.slice(-150)));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [readIds, storageKey]);
+  const [readIds, changeReadIds] = usePersonalSetting<string[]>('read-notifications', storageKey, NONE_READ);
+  const addReadIds = (ids: string[]) =>
+    changeReadIds(prev => [...prev, ...ids.filter(id => !prev.includes(id))].slice(-150));
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -320,11 +301,11 @@ export const NotificationCenter: React.FC = () => {
   );
 
   const markRead = (id: string) => {
-    setReadIds(prev => (prev.includes(id) ? prev : [...prev, id]));
+    addReadIds([id]);
   };
 
   const markAllRead = () => {
-    setReadIds(prev => Array.from(new Set([...prev, ...notifications.map(n => n.id)])));
+    addReadIds(notifications.map(n => n.id));
   };
 
   const renderIcon = (item: NotificationItem) => {

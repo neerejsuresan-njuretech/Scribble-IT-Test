@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationDomainError
 from app.core.pagination import PageMeta
+from app.core.permissions import PORTAL_SUPER_ADMIN
 from app.core.tenant import AuthenticatedPrincipal
 from app.db.models.identity import OrganizationMembership
 from app.db.models.itsm import ChangeActivity, ChangeRequest
@@ -21,11 +22,12 @@ from app.modules.approvals.schemas import (
     CabSeatReassignRequest,
     CabVoteRequest,
 )
-from app.modules.approvals.service import ApprovalsService
+from app.modules.approvals.service import ApprovalsService, find_default_reviewers
 from app.modules.audit.service import AuditService
 from app.modules.changes.repository import ChangeRepository
 from app.modules.changes.schemas import (
     CabMemberSpec,
+    ChangeActivityCreateRequest,
     ChangeActivityOut,
     ChangeCreateRequest,
     ChangeRequestOut,
@@ -129,7 +131,7 @@ class ChangeService:
             raise ValidationDomainError("scheduled_end must be after scheduled_start.")
 
         engineer_id = payload.assigned_engineer_user_id
-        engineer_name = "Unassigned"
+        engineer_name = (payload.assigned_engineer_name or "").strip() or "Unassigned"
         if engineer_id is not None:
             mem = (
                 await db.execute(
@@ -147,11 +149,25 @@ class ChangeService:
                 raise NotFoundError("Assigned engineer does not belong to this organization.")
             engineer_name = mem.user.full_name
 
+        cab_seats = payload.cab_seats
+        if payload.use_default_cab and not cab_seats and payload.change_type != "standard":
+            reviewers = await find_default_reviewers(
+                db,
+                organization_id=principal.organization_id,
+                requester_id=principal.user_id,
+                scope="changes:cab_vote",
+                prefer=PORTAL_SUPER_ADMIN,
+            )
+            cab_seats = [
+                CabMemberSpec(seat_name=seat, assigned_member_user_id=user.id)
+                for seat, user in zip(("CAB Chair", "Security Architect"), reviewers, strict=False)
+            ]
+
         number = await ChangeRepository.next_number(db, principal.organization_id)
         initial_status = (
             "scheduled"
             if payload.change_type == "standard"
-            else ("cab_review" if payload.cab_seats else "draft")
+            else ("cab_review" if cab_seats else "draft")
         )
         chg = ChangeRequest(
             organization_id=principal.organization_id,
@@ -176,7 +192,7 @@ class ChangeService:
         db.add(chg)
         await db.flush()
 
-        for spec in payload.cab_seats:
+        for spec in cab_seats:
             seat = await ApprovalsService.create_cab_seat(
                 db,
                 principal=principal,
@@ -211,7 +227,7 @@ class ChangeService:
                 action="CHANGE_CREATED",
                 note=(
                     f"Created {chg.change_type} change {chg.number} (risk={chg.risk_score}) "
-                    f"with {len(payload.cab_seats)} CAB voting seat(s)."
+                    f"with {len(cab_seats)} CAB voting seat(s)."
                 ),
                 field_changes=[{"field": "status", "from": "none", "to": initial_status}],
             )
@@ -481,6 +497,34 @@ class ChangeService:
             db, organization_id=principal.organization_id, change_id=chg.id
         )
         return await ChangeService._serialize(db, fresh)  # type: ignore[arg-type]
+
+    @staticmethod
+    async def add_activity(
+        db: AsyncSession,
+        *,
+        principal: AuthenticatedPrincipal,
+        change_id: uuid.UUID,
+        payload: ChangeActivityCreateRequest,
+    ) -> ChangeActivity:
+        await set_transaction_tenant_context(db, principal.organization_id)
+        chg = await ChangeRepository.get_by_id(
+            db, organization_id=principal.organization_id, change_id=change_id
+        )
+        if chg is None:
+            raise NotFoundError("Change request not found.")
+        activity = ChangeActivity(
+            organization_id=principal.organization_id,
+            change_request_id=chg.id,
+            actor_user_id=principal.user_id,
+            actor_email=principal.email,
+            activity_type=payload.activity_type,
+            action="Work Note" if payload.activity_type == "work_note" else "Comment",
+            note=payload.note.strip(),
+            field_changes=[],
+        )
+        db.add(activity)
+        await db.flush()
+        return activity
 
     @staticmethod
     async def transition_status(

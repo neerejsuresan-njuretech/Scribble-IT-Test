@@ -14,6 +14,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationDomainError,
 )
+from app.core.permissions import PORTAL_END_USER
 from app.core.tenant import AuthenticatedPrincipal
 from app.db.models.approvals import (
     ApprovalAssignmentHistory,
@@ -21,7 +22,7 @@ from app.db.models.approvals import (
     CabSeatAssignmentHistory,
     CabVotingSeat,
 )
-from app.db.models.identity import OrganizationMembership, User
+from app.db.models.identity import OrganizationMembership, Role, User
 from app.db.session import set_transaction_tenant_context
 from app.modules.approvals.schemas import (
     ApprovalDecisionRequest,
@@ -55,6 +56,49 @@ async def _resolve_org_member_user(
     if membership is None or membership.user is None or membership.user.status != "active":
         raise NotFoundError("Target user does not hold an active membership in this organization.")
     return membership.user
+
+
+async def find_default_reviewers(
+    db: AsyncSession, *, organization_id: uuid.UUID, requester_id: uuid.UUID, scope: str, prefer: str
+) -> list[User]:
+    """
+    People who may decide with this scope, those from the preferred portal first.
+    A super admin who asks for something themselves comes up only when there is nobody else, because
+    they can still decide through the audited override.
+    """
+    memberships = (
+        await db.execute(
+            select(OrganizationMembership)
+            .options(
+                selectinload(OrganizationMembership.user),
+                selectinload(OrganizationMembership.roles).selectinload(Role.permissions),
+            )
+            .where(
+                OrganizationMembership.organization_id == organization_id,
+                OrganizationMembership.status == "active",
+                OrganizationMembership.deleted_at.is_(None),
+                OrganizationMembership.portal_type != PORTAL_END_USER,
+            )
+            .order_by(OrganizationMembership.created_at)
+        )
+    ).scalars().all()
+    others: list[OrganizationMembership] = []
+    own: list[User] = []
+    for membership in memberships:
+        user = membership.user
+        if user is None or user.status != "active" or user.deleted_at is not None:
+            continue
+        if user.id == requester_id:
+            own = [user] if user.is_platform_super_admin else []
+        elif user.is_platform_super_admin or any(
+            permission.scope == scope
+            for role in membership.roles
+            if role.deleted_at is None
+            for permission in role.permissions
+        ):
+            others.append(membership)
+    others.sort(key=lambda membership: membership.portal_type != prefer)
+    return list(dict.fromkeys(membership.user for membership in others)) or own
 
 
 class ApprovalsService:

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useITSM } from '../../context/ITSMContext';
-import { IncidentStatus } from '../../types/itsm';
+import { IncidentAttachment, IncidentStatus } from '../../types/itsm';
 import { MinimalStatus } from '../common/DotMatrixDisplay';
 import { ActivityStreamPanel } from '../common/ActivityStreamPanel';
 import { SlaTimer, evaluateSlaState } from '../common/SlaTimer';
@@ -32,6 +32,8 @@ import {
   Paperclip,
 } from 'lucide-react';
 import { chatService, driveService } from '../../services/workspaceService';
+import { itsmApi } from '../../services/api';
+import { describeError } from '../../lib/serverMode';
 import { isTauriDesktop } from '../../desktop/runtime';
 import { pickDesktopAttachment } from '../../desktop/desktopBridge';
 
@@ -264,9 +266,26 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
       contentType: file.type || 'application/octet-stream',
       sizeBytes: file.size,
       storageKey: `web-uploads/${Date.now()}-${cleanName}`,
+      file,
     });
     if (res.ok) {
       setActionNotice(`Attached "${cleanName}".`);
+      setTimeout(() => setActionNotice(null), 4000);
+    }
+  };
+
+  const handleDownloadAttachment = async (attachment: IncidentAttachment) => {
+    if (!selectedIncident) return;
+    try {
+      const file = await itsmApi.downloadIncidentAttachment(selectedIncident.id, attachment.id);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (err) {
+      setActionNotice(describeError(err));
       setTimeout(() => setActionNotice(null), 4000);
     }
   };
@@ -1269,6 +1288,15 @@ export const IncidentModule: React.FC<IncidentModuleProps> = ({ onOpenCreate }) 
                             {att.checksumSha256 ? ` · sha256:${att.checksumSha256.slice(0, 10)}` : ''}
                           </div>
                         </div>
+                        {att.downloadable && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDownloadAttachment(att)}
+                            className="shrink-0 px-2 py-1 border border-neutral-700 text-neutral-200 hover:bg-neutral-800 font-bold"
+                          >
+                            Download
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

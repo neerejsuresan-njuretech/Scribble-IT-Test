@@ -18,6 +18,7 @@ from app.modules.approvals.schemas import CabSeatReassignRequest, CabVoteRequest
 from app.modules.changes.repository import ChangeRepository
 from app.modules.changes.schemas import (
     CabMemberSpec,
+    ChangeActivityCreateRequest,
     ChangeActivityOut,
     ChangeCreateRequest,
     ChangeRequestOut,
@@ -93,6 +94,21 @@ async def update_change(
     return await ChangeService.update_change(
         db, principal=principal, change_id=change_id, payload=payload, request=request
     )
+
+
+@router.post(
+    "/{change_id}/activities", response_model=ChangeActivityOut, status_code=status.HTTP_201_CREATED
+)
+async def add_change_activity(
+    change_id: uuid.UUID,
+    payload: ChangeActivityCreateRequest,
+    principal: AuthenticatedPrincipal = Depends(
+        require_any_permission("incidents:write", "changes:cab_vote")
+    ),
+    db: AsyncSession = Depends(get_db_session),
+) -> ChangeActivityOut:
+    row = await ChangeService.add_activity(db, principal=principal, change_id=change_id, payload=payload)
+    return ChangeActivityOut.model_validate(row)
 
 
 @router.post("/{change_id}/status", response_model=ChangeRequestOut)

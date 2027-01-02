@@ -28,6 +28,8 @@ x-app: &app
     ALLOW_OPEN_REGISTRATION: ${ALLOW_OPEN_REGISTRATION:-false}
     ALLOW_SELF_SERVE_SIGNUP: ${ALLOW_SELF_SERVE_SIGNUP:-false}
     UPLOAD_STORAGE_DIR: /var/lib/scribble-it/uploads
+    # Per address, and a whole office can share one. Every open page looks for changes four times a minute.
+    API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-1200}
     # Optional keys. Empty means the feature stays off.
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}

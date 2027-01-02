@@ -114,7 +114,7 @@ class ProblemService:
             workaround=payload.workaround.strip(),
             permanent_solution=payload.permanent_solution.strip(),
             owner_user_id=principal.user_id,
-            owner_name=principal.full_name,
+            owner_name=(payload.owner_name or "").strip() or principal.full_name,
             linked_change_id=payload.linked_change_id,
         )
         db.add(problem)

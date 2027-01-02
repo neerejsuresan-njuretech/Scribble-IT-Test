@@ -43,6 +43,14 @@
     "./ai": {
       "types": "./src/aiApi.ts",
       "default": "./src/aiApi.ts"
+    },
+    "./workspace": {
+      "types": "./src/workspaceApi.ts",
+      "default": "./src/workspaceApi.ts"
+    },
+    "./billing": {
+      "types": "./src/billingApi.ts",
+      "default": "./src/billingApi.ts"
     }
   },
   "dependencies": {

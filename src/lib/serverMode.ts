@@ -25,15 +25,27 @@ const SERVER_BACKED_KEYS = new Set([
   'INVENTORY', 'SOFTWARE', 'KB', 'AUDIT',
 ]);
 
-/** Pages whose records have no server storage yet: they are saved in the current browser only. */
-const BROWSER_ONLY_PATHS = [
-  '/war-room', '/checks', '/status', '/calendar', '/ticket-workflows', '/tasks', '/projects', '/contracts',
-  '/domains', '/wiki', '/workflows', '/process-mapper', '/forms-builder', '/lms', '/telephony', '/billing',
-  '/system/saas',
-];
+/** Lists that the workspace sync keeps on the server. This page never stores them in the browser. */
+const WORKSPACE_KEYS = new Set([
+  'CALLS', 'INVOICES', 'TASKS', 'PROJECTS', 'CONTRACTS', 'DOMAINS', 'STATUS', 'CHECKS', 'CALENDAR', 'WAR_ROOMS',
+  'LMS', 'WIKI', 'PROCESS_MAPS', 'CUSTOM_FORMS', 'WORKFLOWS', 'TICKET_WORKFLOWS', 'TELEPHONY_CONFIGS',
+]);
 
-export function isBrowserOnlyPath(pathname: string): boolean {
-  return SERVER_MODE && BROWSER_ONLY_PATHS.some(p => pathname === p || pathname.startsWith(`${p}/`));
+export const isKeptByWorkspaceSync = (suffix: string): boolean => SERVER_MODE && WORKSPACE_KEYS.has(suffix);
+
+const PERSONAL_PHONE_FIELDS = new Set([
+  'sipExtension', 'personalMobileEnabled', 'personalMobileNumber', 'personalMobileCountryCode',
+  'personalMobileBridgeMode', 'forwardToDeskNumber',
+]);
+
+/** Phone settings that belong to one person. The others are the company's. */
+export const isPersonalPhoneField = (field: string): boolean => PERSONAL_PHONE_FIELDS.has(field);
+
+/** The id of a new record. On a shared server two people can add one at the same moment, so it can't be a short random number. */
+export function recordId(prefix: string, browserId: string): string {
+  if (!SERVER_MODE) return browserId;
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return `${prefix}-${Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => letters[byte % 32]).join('')}`;
 }
 
 export function storageFor(suffix: string): Storage {

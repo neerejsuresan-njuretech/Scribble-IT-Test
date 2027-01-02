@@ -52,7 +52,7 @@ class RequestContextAndSecurityMiddleware(BaseHTTPMiddleware):
             content_length = request.headers.get("content-length")
             max_bytes = (
                 self._settings.max_upload_bytes
-                if request.url.path.endswith("/attachments")
+                if request.url.path.endswith(("/attachments", "/attachments/upload"))
                 else self._settings.max_request_body_bytes
             )
             if content_length is not None:

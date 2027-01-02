@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
 import { useITSM } from '../../context/ITSMContext';
-import { ComponentHealth } from '../../types/itsm';
+import { ComponentHealth, ServiceStatusComponent } from '../../types/itsm';
 import { Activity, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { FadeInView } from '../../components/common/MotionPrimitives';
+import { SERVER_MODE } from '../../lib/serverMode';
+
+const GROUPS: ServiceStatusComponent['group'][] = ['Core Platform', 'Network & Edge', 'Identity & Auth', 'Customer Portal'];
 
 export const ServiceStatusPage: React.FC = () => {
-  const { activeTenant, statusComponents, updateComponentHealth } = useITSM();
+  const { activeTenant, statusComponents, createStatusComponent, updateComponentHealth, hasPermission } = useITSM();
   const [autoIncident, setAutoIncident] = useState(true);
+  const [name, setName] = useState('');
+  const [group, setGroup] = useState(GROUPS[0]);
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    createStatusComponent({ name: name.trim(), group });
+    setName('');
+  };
 
   const operationalCount = statusComponents.filter(c => c.status === 'operational').length;
 
@@ -37,6 +49,33 @@ export const ServiceStatusPage: React.FC = () => {
           <span>Auto-open Incident on Outage</span>
         </label>
       </div>
+
+      {SERVER_MODE && hasPermission('incidents:write') && (
+        <form onSubmit={handleAdd} className="enterprise-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <label className="space-y-1 text-neutral-400">
+            <span>Service name</span>
+            <input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              maxLength={160}
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-neutral-100"
+            />
+          </label>
+          <label className="space-y-1 text-neutral-400">
+            <span>Group</span>
+            <select
+              value={group}
+              onChange={e => setGroup(e.target.value as ServiceStatusComponent['group'])}
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-neutral-100"
+            >
+              {GROUPS.map(g => <option key={g}>{g}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">
+            Add service
+          </button>
+        </form>
+      )}
 
       <div className="enterprise-card overflow-hidden divide-y divide-neutral-900">
         {statusComponents.length === 0 ? (

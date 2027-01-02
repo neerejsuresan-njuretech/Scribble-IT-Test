@@ -10,11 +10,14 @@ import {
   Problem,
   ServiceRequest,
   SoftwareLicense,
+  TenantSubscription,
+  TicketWorkflowRule,
 } from '../types/itsm';
-import type { BackendOrganizationDto, IamMemberDto, IamRoleDto } from '@scribble-it/types';
+import type { BackendOrganizationDto, IamMemberDto, IamRoleDto, PaginatedDto } from '@scribble-it/types';
 import {
   authApi,
   BackendMeResponse,
+  billingApi,
   cmdbApi,
   getAccessToken,
   isBackendApiConfigured,
@@ -29,8 +32,24 @@ import {
   mapProblemDto,
   mapServiceRequestDto,
   mapSoftwareLicenseDto,
+  mapSubscriptionDto,
+  mapTicketRuleDto,
   operationsApi,
 } from '../services/api';
+import { importBrowserTicketRules } from '../lib/browserRecordImport';
+
+/** Every page of a list, so a record never disappears because there are more than fit on one page. */
+async function listAll<T>(
+  list: (params: { page: number; page_size: number }) => Promise<PaginatedDto<T>>,
+): Promise<T[]> {
+  const first = await list({ page: 1, page_size: 100 });
+  const items = [...first.items];
+  for (let page = 2; page <= (first.meta?.total_pages ?? 1); page += 1) {
+    items.push(...(await list({ page, page_size: 100 })).items);
+  }
+  // Something added meanwhile moves a record to the next page, where it comes up again.
+  return [...new Map(items.map(item => [(item as { id: string }).id, item])).values()];
+}
 
 export interface HydratedBackendSnapshot {
   me: BackendMeResponse;
@@ -44,6 +63,8 @@ export interface HydratedBackendSnapshot {
   softwareLicenses: SoftwareLicense[];
   kbArticles: KnowledgeArticle[];
   auditLogs: AuditLogEntry[];
+  ticketRules: TicketWorkflowRule[];
+  subscriptions: TenantSubscription[];
   organizations: BackendOrganizationDto[];
   members: IamMemberDto[];
   roles: IamRoleDto[];
@@ -102,16 +123,18 @@ export function useBackendSyncBridge() {
         organizations,
         members,
         roles,
+        ruleRes,
+        subRes,
       ] = await Promise.all([
-        canInc ? itsmApi.listIncidents({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
-        canReq ? itsmApi.listRequests({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
+        canInc ? listAll(itsmApi.listIncidents).catch(missing([])) : Promise.resolve([]),
+        canReq ? listAll(itsmApi.listRequests).catch(missing([])) : Promise.resolve([]),
         canInc && me.portal_type !== 'end_user'
-          ? itsmApi.listProblems({ page_size: 100 }).catch(missing(null))
-          : Promise.resolve(null),
+          ? listAll(itsmApi.listProblems).catch(missing([]))
+          : Promise.resolve([]),
         canCab && me.portal_type !== 'end_user'
-          ? itsmApi.listChanges({ page_size: 100 }).catch(missing(null))
-          : Promise.resolve(null),
-        canAst ? cmdbApi.listAssets({ page_size: 100 }).catch(missing(null)) : Promise.resolve(null),
+          ? listAll(itsmApi.listChanges).catch(missing([]))
+          : Promise.resolve([]),
+        canAst ? listAll(cmdbApi.listAssets).catch(missing([])) : Promise.resolve([]),
         canAst && me.portal_type !== 'end_user'
           ? cmdbApi.listCmdbRelations().catch(missing([]))
           : Promise.resolve([]),
@@ -128,6 +151,16 @@ export function useBackendSyncBridge() {
         me.is_super_admin || perms.has('iam:manage')
           ? operationsApi.listIamRoles().catch(missing([]))
           : Promise.resolve([]),
+        perms.has('workflows:manage')
+          ? importBrowserTicketRules(me.organization_id, operationsApi.createTicketRule)
+              .then(operationsApi.listTicketRules)
+              .catch(missing([]))
+          : Promise.resolve([]),
+        me.is_super_admin
+          ? billingApi.listTenantSubscriptions().catch(missing([]))
+          : perms.has('billing:read')
+            ? billingApi.getSubscription().then(res => [res.subscription]).catch(missing([]))
+            : Promise.resolve([]),
       ]);
 
       setBackendStatus('connected');
@@ -135,16 +168,18 @@ export function useBackendSyncBridge() {
 
       return {
         me,
-        incidents: incRes ? incRes.items.map(mapIncidentDto) : [],
-        requests: reqRes ? reqRes.items.map(mapServiceRequestDto) : [],
-        problems: prbRes ? prbRes.items.map(mapProblemDto) : [],
-        changes: chgRes ? chgRes.items.map(mapChangeDto) : [],
-        assets: astRes ? astRes.items.map(mapAssetDto) : [],
+        incidents: incRes.map(mapIncidentDto),
+        requests: reqRes.map(mapServiceRequestDto),
+        problems: prbRes.map(mapProblemDto),
+        changes: chgRes.map(mapChangeDto),
+        assets: astRes.map(mapAssetDto),
         cmdbRelations: relRes.map(mapCmdbRelationDto),
         inventory: invRes.map(mapInventoryItemDto),
         softwareLicenses: swRes.map(mapSoftwareLicenseDto),
         kbArticles: kbRes.map(mapKnowledgeDto),
         auditLogs: auditRes.map(mapAuditLogDto),
+        ticketRules: ruleRes.map(mapTicketRuleDto),
+        subscriptions: subRes.map(mapSubscriptionDto),
         organizations,
         members,
         roles,

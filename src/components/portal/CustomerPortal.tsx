@@ -23,6 +23,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useITSM } from '../../context/ITSMContext';
+import { usePersonalSetting } from '../../hooks/usePersonalSetting';
 import { KnowledgeArticle } from '../../types/itsm';
 import { MinimalStatus } from '../common/DotMatrixDisplay';
 import { AnimatedPanel, ENTERPRISE_EASE, FadeInView } from '../common/MotionPrimitives';
@@ -34,6 +35,8 @@ import { SelfServiceTicketCenter } from './SelfServiceTicketCenter';
 import { SelfServiceProfilePanel } from './SelfServiceProfilePanel';
 
 type PortalTab = 'home' | 'catalog' | 'requests' | 'knowledge' | 'profile';
+
+const SUGGESTED_SERVICES = ['CAT-NET-VPN', 'CAT-ACC-MFA', 'CAT-SW-IDE'];
 
 interface CustomerPortalProps {
   onOpenNewTicket?: () => void;
@@ -118,28 +121,13 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenNewTicket 
     setSearchParams(next, { replace: true });
   };
 
-  // Persist Recently Used Services in localStorage per user + tenant
-  const recentStorageKey = `scribble_recent_services_${currentUser.email.toLowerCase()}_${activeTenant.id}`;
-  const [recentServiceIds, setRecentServiceIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(recentStorageKey);
-      return raw ? (JSON.parse(raw) as string[]) : ['CAT-NET-VPN', 'CAT-ACC-MFA', 'CAT-SW-IDE'];
-    } catch {
-      return ['CAT-NET-VPN', 'CAT-ACC-MFA', 'CAT-SW-IDE'];
-    }
-  });
-
-  const recordRecentService = (itemId: string) => {
-    setRecentServiceIds(prev => {
-      const next = [itemId, ...prev.filter(id => id !== itemId)].slice(0, 4);
-      try {
-        localStorage.setItem(recentStorageKey, JSON.stringify(next));
-      } catch {
-        // ignore storage limits
-      }
-      return next;
-    });
-  };
+  const [recentServiceIds, changeRecentServiceIds] = usePersonalSetting<string[]>(
+    'recent-services',
+    `scribble_recent_services_${currentUser.email.toLowerCase()}_${activeTenant.id}`,
+    SUGGESTED_SERVICES
+  );
+  const recordRecentService = (itemId: string) =>
+    changeRecentServiceIds(prev => [itemId, ...prev.filter(id => id !== itemId)].slice(0, 4));
 
   const myIncidents = useMemo(
     () =>

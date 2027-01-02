@@ -40,6 +40,7 @@ from app.modules.operations.schemas import (
     TaskCreateRequest,
     TaskMoveRequest,
     TicketWorkflowRuleCreateRequest,
+    TicketWorkflowRuleUpdateRequest,
     WorkflowCreateRequest,
     WorkflowUpdateRequest,
 )
@@ -413,6 +414,48 @@ class OperationsService:
         db.add(rule)
         await db.flush()
         return rule
+
+    @staticmethod
+    async def _ticket_rule(
+        db: AsyncSession, *, principal: AuthenticatedPrincipal, rule_id: uuid.UUID
+    ) -> TicketWorkflowRule:
+        await set_transaction_tenant_context(db, principal.organization_id)
+        rule = (
+            await db.execute(
+                select(TicketWorkflowRule).where(
+                    TicketWorkflowRule.id == rule_id,
+                    TicketWorkflowRule.organization_id == principal.organization_id,
+                    TicketWorkflowRule.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if rule is None:
+            raise NotFoundError("Ticket routing rule not found.")
+        return rule
+
+    @staticmethod
+    async def update_ticket_rule(
+        db: AsyncSession,
+        *,
+        principal: AuthenticatedPrincipal,
+        rule_id: uuid.UUID,
+        payload: TicketWorkflowRuleUpdateRequest,
+    ) -> TicketWorkflowRule:
+        rule = await OperationsService._ticket_rule(db, principal=principal, rule_id=rule_id)
+        for field, value in payload.model_dump(exclude_unset=True).items():
+            if value is not None or field == "override_sla_hours":
+                setattr(rule, field, value)
+        await db.flush()
+        await db.refresh(rule)
+        return rule
+
+    @staticmethod
+    async def delete_ticket_rule(
+        db: AsyncSession, *, principal: AuthenticatedPrincipal, rule_id: uuid.UUID
+    ) -> None:
+        rule = await OperationsService._ticket_rule(db, principal=principal, rule_id=rule_id)
+        rule.deleted_at = datetime.now(timezone.utc)
+        await db.flush()
 
     # --- Notifications ---
     @staticmethod

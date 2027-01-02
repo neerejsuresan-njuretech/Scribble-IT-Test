@@ -42,7 +42,10 @@ class ChangeCreateRequest(BaseModel):
     scheduled_start: datetime | None = None
     scheduled_end: datetime | None = None
     assigned_engineer_user_id: uuid.UUID | None = None
+    assigned_engineer_name: str | None = Field(default=None, max_length=160)
     cab_seats: list[CabMemberSpec] = Field(default_factory=list)
+    # Lets the server pick the CAB, for people who can't see the staff list. Standard changes need none.
+    use_default_cab: bool = False
 
 
 class ChangeUpdateRequest(BaseModel):
@@ -67,6 +70,13 @@ class ChangeStatusTransitionRequest(BaseModel):
 
     status: ChangeStatus
     note: str = Field(default="", max_length=4000)
+
+
+class ChangeActivityCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: Literal["work_note", "comment"] = "work_note"
+    note: str = Field(min_length=1, max_length=4000)
 
 
 class ChangeActivityOut(BaseModel):

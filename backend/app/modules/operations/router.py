@@ -40,6 +40,7 @@ from app.modules.operations.schemas import (
     TaskOut,
     TicketWorkflowRuleCreateRequest,
     TicketWorkflowRuleOut,
+    TicketWorkflowRuleUpdateRequest,
     WorkflowCreateRequest,
     WorkflowOut,
     WorkflowUpdateRequest,
@@ -198,6 +199,30 @@ async def create_ticket_rule(
         db, principal=principal, payload=payload
     )
     return TicketWorkflowRuleOut.model_validate(row)
+
+
+@router.patch("/ticket-workflows/{rule_id}", response_model=TicketWorkflowRuleOut)
+async def update_ticket_rule(
+    rule_id: uuid.UUID,
+    payload: TicketWorkflowRuleUpdateRequest,
+    principal: AuthenticatedPrincipal = Depends(require_permissions("workflows:manage")),
+    db: AsyncSession = Depends(get_db_session),
+) -> TicketWorkflowRuleOut:
+    row = await OperationsService.update_ticket_rule(
+        db, principal=principal, rule_id=rule_id, payload=payload
+    )
+    return TicketWorkflowRuleOut.model_validate(row)
+
+
+@router.delete(
+    "/ticket-workflows/{rule_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None
+)
+async def delete_ticket_rule(
+    rule_id: uuid.UUID,
+    principal: AuthenticatedPrincipal = Depends(require_permissions("workflows:manage")),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    await OperationsService.delete_ticket_rule(db, principal=principal, rule_id=rule_id)
 
 
 # --- Notifications ---

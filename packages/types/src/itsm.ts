@@ -274,6 +274,8 @@ export interface IncidentAttachment {
   storageKey: string;
   checksumSha256?: string | null;
   uploadedByEmail?: string;
+  /** True when the file itself is on the server and can be downloaded. */
+  downloadable?: boolean;
   createdAt: string;
 }
 

@@ -18,10 +18,12 @@ import {
   planLabelToCode,
 } from '../../data/saasPlans';
 import { FadeInView } from '../../components/common/MotionPrimitives';
+import { billingApi } from '../../services/api';
+import { describeError, SERVER_MODE } from '../../lib/serverMode';
 import type { SaasPlanCode } from '../../types/itsm';
 
 export const SaasAdminDashboardPage: React.FC = () => {
-  const { tenants, updateTenant, authAccounts, showToast } = useITSM();
+  const { tenants, updateTenant, authAccounts, showToast, syncWithBackend } = useITSM();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [planFilter, setPlanFilter] = useState<string>('all');
@@ -101,6 +103,17 @@ export const SaasAdminDashboardPage: React.FC = () => {
     const targetTenant = tenants.find(t => t.id === tenantId);
     if (!targetTenant) return;
     const plan = SAAS_PLAN_BY_CODE[newPlanCode];
+    if (SERVER_MODE) {
+      const status = newPlanCode === 'community' ? 'active' : targetTenant.subscription?.status || 'active';
+      billingApi.setTenantPlan(tenantId, { plan_code: newPlanCode, status }).then(
+        () => {
+          void syncWithBackend();
+          showToast({ variant: 'success', title: 'Tenant Plan Updated', description: `${targetTenant.name} moved to ${plan.name}.` });
+        },
+        err => showToast({ variant: 'error', title: 'The plan was not changed', description: describeError(err) })
+      );
+      return;
+    }
     const now = new Date().toISOString();
     updateTenant(tenantId, {
       plan: PLAN_DISPLAY_LABELS[newPlanCode],

@@ -67,6 +67,7 @@ from app.db.models.operations import (
 from app.db.models.organizations import Department, Organization
 from app.db.models.platform import PlatformSetting
 from app.db.models.push_notifications import DevicePushToken, PushDeliveryLog
+from app.db.models.workspace import WorkspaceRecord
 
 __all__ = [
     "AiInteractionLog",
@@ -126,4 +127,5 @@ __all__ = [
     "VendorContract",
     "WebhookEndpoint",
     "WorkflowDefinition",
+    "WorkspaceRecord",
 ]

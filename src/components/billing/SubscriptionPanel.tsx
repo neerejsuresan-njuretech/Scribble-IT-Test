@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -40,6 +40,8 @@ import {
   verifyRazorpayPayment,
   type RazorpayOrderPayload,
 } from '../../services/saasService';
+import { billingApi, mapPaymentTransactionDto } from '../../services/api';
+import { describeError, SERVER_MODE } from '../../lib/serverMode';
 import type {
   BillingCycle,
   BillingCurrency,
@@ -48,7 +50,9 @@ import type {
   TenantSubscription,
 } from '../../types/itsm';
 
+/** In the browser edition only. On a server the payments come from its database. */
 function loadStoredTxs(): PaymentTransactionRecord[] {
+  if (SERVER_MODE) return [];
   try {
     const raw = localStorage.getItem(SAAS_STORAGE_KEY_TXS);
     return raw ? JSON.parse(raw) : [];
@@ -70,7 +74,7 @@ interface SubscriptionPanelProps {
 }
 
 export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({ mode }) => {
-  const { activeTenant, updateTenant, authAccounts, assets, showToast } = useITSM();
+  const { activeTenant, updateTenant, authAccounts, assets, showToast, syncWithBackend } = useITSM();
 
   const currentPlanCode: SaasPlanCode =
     activeTenant.subscription?.planCode || planLabelToCode(activeTenant.plan);
@@ -101,6 +105,15 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({ mode }) =>
   const [verifying, setVerifying] = useState(false);
   const [transactions, setTransactions] = useState<PaymentTransactionRecord[]>(loadStoredTxs);
 
+  const loadServerTransactions = () =>
+    billingApi.listTransactions().then(
+      rows => setTransactions(rows.map(mapPaymentTransactionDto)),
+      err => showToast({ variant: 'error', title: 'Payments could not be loaded', description: describeError(err) })
+    );
+  useEffect(() => {
+    if (SERVER_MODE) void loadServerTransactions();
+  }, [activeTenant.id]);
+
   const tenantTxs = useMemo(
     () => transactions.filter(t => t.tenantId === activeTenant.id),
     [transactions, activeTenant.id]
@@ -123,6 +136,14 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({ mode }) =>
     paymentId: string
   ) => {
     const plan = SAAS_PLAN_BY_CODE[order.planCode];
+    if (SERVER_MODE) {
+      // The server has recorded the payment and changed the plan, so show what it says.
+      setCheckoutOrder(null);
+      void loadServerTransactions();
+      void syncWithBackend();
+      showToast({ variant: 'success', title: `Upgraded to ${plan.name}!`, description: `Invoice ${order.invoiceNumber}` });
+      return;
+    }
     const now = new Date();
     const periodDays = order.billingCycle === 'annual' ? 365 : 30;
     const periodEnd = new Date(now.getTime() + periodDays * 86400000);
@@ -238,7 +259,22 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({ mode }) =>
     }
   };
 
-  const handleCancelSubscription = () => {
+  const handleCancelSubscription = async () => {
+    if (SERVER_MODE) {
+      try {
+        await billingApi.cancelSubscription();
+        void syncWithBackend();
+      } catch (err) {
+        showToast({ variant: 'error', title: 'The plan was not cancelled', description: describeError(err) });
+        return;
+      }
+      showToast({
+        variant: 'info',
+        title: 'Cancellation Scheduled',
+        description: 'Your plan remains active until the end of the current billing period.',
+      });
+      return;
+    }
     updateTenant(activeTenant.id, {
       subscription: {
         ...currentSub,

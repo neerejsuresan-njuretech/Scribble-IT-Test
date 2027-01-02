@@ -4,6 +4,7 @@ import type {
   PaymentTransactionRecord,
   SaasPlanCode,
 } from '../types/itsm';
+import { billingApi } from './api';
 import { getCycleTotalMinor, SAAS_GST_RATE_PERCENT, SAAS_PLAN_BY_CODE } from '../data/saasPlans';
 
 const USE_BACKEND_API =
@@ -72,14 +73,6 @@ export function loadRazorpayCheckoutScript(): Promise<boolean> {
   });
 }
 
-function getAuthToken(): string | null {
-  try {
-    return localStorage.getItem('scribble_access_token');
-  } catch {
-    return null;
-  }
-}
-
 export async function createRazorpayOrder(params: {
   planCode: Exclude<SaasPlanCode, 'community'>;
   billingCycle: BillingCycle;
@@ -88,24 +81,11 @@ export async function createRazorpayOrder(params: {
   billingEmail: string;
 }): Promise<RazorpayOrderPayload> {
   if (USE_BACKEND_API) {
-    const token = getAuthToken();
-    const res = await fetch(`${API_BASE_URL}/api/v1/billing/checkout/order`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        plan_code: params.planCode,
-        billing_cycle: params.billingCycle,
-        currency: params.currency,
-      }),
+    const data = await billingApi.createOrder({
+      plan_code: params.planCode,
+      billing_cycle: params.billingCycle,
+      currency: params.currency,
     });
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `Checkout order failed (HTTP ${res.status})`);
-    }
-    const data = await res.json();
     return {
       transactionId: data.transaction_id,
       invoiceNumber: data.invoice_number,
@@ -160,23 +140,11 @@ export async function verifyRazorpayPayment(params: {
   provider: 'razorpay' | 'sandbox';
 }): Promise<boolean> {
   if (USE_BACKEND_API) {
-    const token = getAuthToken();
-    const res = await fetch(`${API_BASE_URL}/api/v1/billing/checkout/verify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        razorpay_order_id: params.orderId,
-        razorpay_payment_id: params.paymentId,
-        razorpay_signature: params.signature,
-      }),
+    await billingApi.verifyPayment({
+      razorpay_order_id: params.orderId,
+      razorpay_payment_id: params.paymentId,
+      razorpay_signature: params.signature,
     });
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `Payment verification failed (HTTP ${res.status})`);
-    }
     return true;
   }
   return params.paymentId.startsWith('pay_sbx_') && params.signature === 'sandbox_verified';
@@ -224,13 +192,6 @@ export async function submitBackendSaasSignup(payload: {
     return { ok: false, error: errBody?.error?.message || `Signup failed (HTTP ${res.status})` };
   }
   const data = await res.json();
-  if (data?.session?.access_token) {
-    try {
-      localStorage.setItem('scribble_access_token', data.session.access_token);
-    } catch {
-      // ignore storage errors
-    }
-  }
   return {
     ok: true,
     accessToken: data?.session?.access_token,

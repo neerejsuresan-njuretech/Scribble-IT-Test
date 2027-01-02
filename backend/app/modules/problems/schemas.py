@@ -27,6 +27,7 @@ class ProblemCreateRequest(BaseModel):
     permanent_solution: str = Field(default="", max_length=8000)
     linked_incident_ids: list[uuid.UUID] = Field(default_factory=list)
     linked_change_id: uuid.UUID | None = None
+    owner_name: str | None = Field(default=None, min_length=1, max_length=160)
 
 
 class ProblemUpdateRequest(BaseModel):

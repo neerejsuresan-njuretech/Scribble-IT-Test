@@ -9,6 +9,8 @@ import type {
   NotificationDto,
   OperationsReportSummaryDto,
   PlatformSettingDto,
+  TicketWorkflowRule,
+  TicketWorkflowRuleDto,
   WorkflowDto,
 } from '@scribble-it/types';
 import { defaultHttpClient, ScribbleHttpClient } from './httpClient';
@@ -54,6 +56,25 @@ export function mapAuditLogDto(dto: AuditLogDto): AuditLogEntry {
   };
 }
 
+export function mapTicketRuleDto(dto: TicketWorkflowRuleDto): TicketWorkflowRule {
+  return {
+    id: dto.id,
+    tenantId: dto.organization_id,
+    name: dto.name,
+    active: dto.active,
+    sourceChannel: dto.source_channel,
+    matchCategory: dto.match_category,
+    matchPriority: dto.match_priority,
+    assignToQueue: dto.assign_to_queue,
+    overrideSlaHours: dto.override_sla_hours ?? undefined,
+    autoEscalateAfterMins: dto.auto_escalate_after_mins ?? undefined,
+    allowedTransitions: dto.allowed_transitions,
+    notifyRoles: dto.notify_roles,
+    executionCount: dto.execution_count,
+    updatedAt: dto.updated_at.slice(0, 10),
+  };
+}
+
 export function createOperationsApi(http: ScribbleHttpClient) {
   return {
     async listKnowledge(params?: {
@@ -83,6 +104,38 @@ export function createOperationsApi(http: ScribbleHttpClient) {
 
     async executeWorkflow(id: string): Promise<WorkflowDto> {
       return http.request<WorkflowDto>(`/workflows/${id}/execute`, { method: 'POST' });
+    },
+
+    async listTicketRules(): Promise<TicketWorkflowRuleDto[]> {
+      return http.request<TicketWorkflowRuleDto[]>('/ticket-workflows');
+    },
+
+    async createTicketRule(
+      rule: Omit<TicketWorkflowRule, 'id' | 'tenantId' | 'executionCount' | 'updatedAt'>,
+    ): Promise<TicketWorkflowRuleDto> {
+      return http.request<TicketWorkflowRuleDto>('/ticket-workflows', {
+        method: 'POST',
+        body: {
+          name: rule.name,
+          active: rule.active,
+          source_channel: rule.sourceChannel,
+          match_category: rule.matchCategory,
+          match_priority: rule.matchPriority,
+          assign_to_queue: rule.assignToQueue,
+          override_sla_hours: rule.overrideSlaHours,
+          auto_escalate_after_mins: rule.autoEscalateAfterMins,
+          allowed_transitions: rule.allowedTransitions,
+          notify_roles: rule.notifyRoles,
+        },
+      });
+    },
+
+    async setTicketRuleActive(id: string, active: boolean): Promise<TicketWorkflowRuleDto> {
+      return http.request<TicketWorkflowRuleDto>(`/ticket-workflows/${id}`, { method: 'PATCH', body: { active } });
+    },
+
+    async deleteTicketRule(id: string): Promise<void> {
+      return http.request<void>(`/ticket-workflows/${id}`, { method: 'DELETE' });
     },
 
     async listNotifications(unreadOnly = false): Promise<NotificationDto[]> {

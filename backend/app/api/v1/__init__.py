@@ -19,6 +19,7 @@ from app.modules.operations.router import router as operations_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.problems.router import router as problems_router
 from app.modules.requests.router import router as requests_router
+from app.modules.workspace.router import router as workspace_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health_router, tags=["Platform"])
@@ -36,5 +37,6 @@ api_v1_router.include_router(changes_router)
 api_v1_router.include_router(cmdb_router)
 api_v1_router.include_router(notifications_router)
 api_v1_router.include_router(operations_router)
+api_v1_router.include_router(workspace_router)
 api_v1_router.include_router(ai_router)
 api_v1_router.include_router(integrations_router)

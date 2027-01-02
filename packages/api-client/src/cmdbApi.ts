@@ -103,6 +103,12 @@ export function createCmdbApi(http: ScribbleHttpClient) {
       location?: string;
       status?: Asset['status'];
       assigned_to_name?: string;
+      mac_address?: string;
+      ip_address?: string;
+      sync_source?: string;
+      department?: string;
+      purchase_date?: string;
+      warranty_expiry?: string;
       purchase_cost?: number;
       current_book_value?: number;
     }): Promise<AssetDto> {
@@ -179,6 +185,8 @@ export function createCmdbApi(http: ScribbleHttpClient) {
       total_seats: number;
       used_seats?: number;
       annual_cost?: number;
+      renewal_date?: string;
+      source?: string;
     }): Promise<SoftwareLicenseDto> {
       return http.request<SoftwareLicenseDto>('/software-licenses', {
         method: 'POST',
